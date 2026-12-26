@@ -11,7 +11,8 @@ The workflow runs at 07:15 IST (01:45 UTC); GitHub scheduled jobs may be delayed
 1. Open [GitHub Actions](https://github.com/singhtanishq/WebFolio/actions/workflows/daily-blog.yml), open the latest Daily Insights run, and read the job summary. If the system skipped the day it does not publish.
 2. Read the actual linked sources and confirm every claim, title, date, and attribution.
 3. Run workflow manually using action=publish and the approved draft date (YYYY-MM-DD). This writes only the verified draft into the public index. A duplicate publication is rejected.
-4. Review mode displays an existing draft; generate mode discovers a new one. Same-day attempts are limited, so retries after a failed generation may require the next day's run.
+4. Alternatively, a reviewed editorial approval commit may update `blog-engine/editorial-approval.json` with the exact draft date and original slug; this triggers a release on main after validation. The initial article uses this workflow with a source-checked headline and revised explanatory text.
+5. Review mode displays an existing draft; generate mode discovers a new one. Same-day attempts are limited, so retries after a failed generation may require the next day's run.
 
 The GitHub OIDC access token must identify the exact repository ID, main branch, and daily-blog.yml workflow, with the dedicated audience. No persistent keys should be added to the public repository. Public GET routes cannot call AI or publish.
 

@@ -173,6 +173,11 @@ def draft_summary(draft):
     summary("\n\n".join(lines))
 def main():
     action=sys.argv[1] if len(sys.argv)>1 else "generate"
+    if action=="approved-release":
+        if os.getenv("GITHUB_EVENT_NAME")!="push":raise ValueError("Release requires an explicit approval commit")
+        approval=json.loads(Path(__file__).with_name("editorial-approval.json").read_text())
+        if approval.get("approved") is not True:raise ValueError("Missing approval")
+        summary("# Editorial release result\n"+json.dumps(api("publish",{"date":approval["date"],"editorial":approval}),indent=2));return
     if action=="publish":
         date=sys.argv[2] if len(sys.argv)>2 else ""
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",date):raise ValueError("Provide approved draft date")

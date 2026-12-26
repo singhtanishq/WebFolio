@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
       - name: Validate code
         run: |
           python3 -m py_compile blog-engine/daily.py
@@ -39,4 +41,9 @@ jobs:
         env:
           MODE: ${{ inputs.action || 'generate' }}
           DRAFT_DATE: ${{ inputs.draft_date || '' }}
-        run: python3 blog-engine/daily.py "$MODE" "$DRAFT_DATE"
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && git diff-tree --no-commit-id --name-only -r HEAD | grep -Fxq blog-engine/editorial-approval.json; then
+            python3 blog-engine/daily.py approved-release
+          else
+            python3 blog-engine/daily.py "$MODE" "$DRAFT_DATE"
+          fi

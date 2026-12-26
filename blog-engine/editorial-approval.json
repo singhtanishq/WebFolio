@@ -1,0 +1,49 @@
+{
+  "approved": true,
+  "date": "2026-12-27",
+  "originalSlug": "space-station-repair",
+  "title": "Why the ISS Needed a Christmas Eve Spacewalk — and Why Repairs Aren’t Finished",
+  "description": "NASA and Canada’s astronauts began repairing a failed cooling pump on December 24, 2026. The crew was safe, but a stubborn clamp left the job unfinished.",
+  "intro_sources": ["S1", "S2", "S3"],
+  "sections": [
+    {
+      "heading": "A cooling failure, not a loss of station control",
+      "paragraphs": [
+        {
+          "text": "On December 21, one of the International Space Station’s two external cooling loops stopped functioning. NASA said the second loop was still operating, the station remained stable and the crew was safe. The agency announced a series of spacewalks to fix the problem rather than treating the first excursion as a complete repair.",
+          "sources": ["S2"]
+        },
+        {
+          "text": "Why does this matter? These external loops regulate temperatures for people, equipment and science aboard the station. Reuters reported that controllers shut down some nonessential systems after the malfunction, easing the load on the remaining loop. The incident illustrates the practical importance of backup systems and the difference between staying operational and restoring full redundancy.",
+          "sources": ["S2", "S3"]
+        }
+      ]
+    },
+    {
+      "heading": "Six hours outside the station — but only part of the work completed",
+      "paragraphs": [
+        {
+          "text": "NASA astronaut Anil Menon and Canadian Space Agency astronaut Joshua Kutryk spent six hours and 20 minutes outside the station on Christmas Eve. Their work included disconnecting two of the four fluid lines that carry ammonia through the failed pump. A clamp made another connection difficult to remove; the team did not attempt the fourth.",
+          "sources": ["S1", "S3"]
+        },
+        {
+          "text": "The distinction is important: removing some connections is progress toward replacing the pump, not evidence that the cooling loop has been restored. NASA and Reuters both described the excursion as one stage of a longer repair effort.",
+          "sources": ["S1", "S3"]
+        }
+      ]
+    },
+    {
+      "heading": "What to watch next",
+      "paragraphs": [
+        {
+          "text": "In a later update on December 24, NASA said a second spacewalk would take place no earlier than December 27. That was a provisional schedule, not confirmation that the next repairs had happened. The meaningful milestone will be NASA confirming that the failed cooling loop is operational again, rather than simply announcing another spacewalk.",
+          "sources": ["S4"]
+        },
+        {
+          "text": "As of the cited December 24 and 25 updates, the immediate situation was stable but the repair remained incomplete. This is a reminder that even in a complex orbital laboratory, resilience can depend on the ability to keep a system running while engineers work through a difficult maintenance problem.",
+          "sources": ["S1", "S2", "S3", "S4"]
+        }
+      ]
+    }
+  ]
+}
