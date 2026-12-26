@@ -851,6 +851,11 @@
         href: "services.html#more",
       },
       {
+        label: "Insights",
+        path: "/blogs",
+        href: "/blogs/",
+      },
+      {
         label: "Contact Me",
         path: "/contact",
         href: "contact.html",

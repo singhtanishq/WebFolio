@@ -16,3 +16,4 @@ Crawl-delay: 10
 Sitemap: https://tanishqsingh.in/sitemap.xml
 Sitemap: https://tanishqsingh.in/seo/sitemap-pages.xml
 Sitemap: https://tanishqsingh.in/seo/sitemap-images.xml
+Sitemap: https://tanishqsingh.in/blogs/sitemap.xml

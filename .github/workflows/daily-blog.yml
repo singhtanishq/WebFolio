@@ -1,0 +1,42 @@
+name: Daily Insights — research, draft & publish
+on:
+  schedule:
+    - cron: '45 1 * * *' # 07:15 IST
+  push:
+    branches: [main]
+    paths:
+      - 'blog-engine/**'
+      - '.github/workflows/daily-blog.yml'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Generate, review, or publish an explicitly approved draft'
+        type: choice
+        options: [generate, review, publish]
+        default: generate
+      draft_date:
+        description: 'Draft date YYYY-MM-DD (required for review or publish)'
+        type: string
+        required: false
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: webfolio-blog-engine
+  cancel-in-progress: false
+jobs:
+  daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Validate code
+        run: |
+          python3 -m py_compile blog-engine/daily.py
+          node --check blog-engine/worker.mjs
+          node --test blog-engine/worker.test.mjs
+      - name: Research, draft, or publish
+        env:
+          MODE: ${{ inputs.action || 'generate' }}
+          DRAFT_DATE: ${{ inputs.draft_date || '' }}
+        run: python3 blog-engine/daily.py "$MODE" "$DRAFT_DATE"
