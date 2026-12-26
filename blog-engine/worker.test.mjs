@@ -15,3 +15,26 @@ test("source and claim validation",()=>{
  assert.equal(s.length,2);assert.throws(()=>cleanSources([{url:"javascript:alert(1)"}]));
  assert.throws(()=>validateArticle({title:"Invalid"},s));assert.equal(slugify("Hello, WORLD!"),"hello-world");
 });
+test("three-column list, nine items, filter-aware pagination and shared chrome",async()=>{
+ const items=Array.from({length:20},(_,i)=>({slug:"story-"+i,title:"Story "+i,description:"Description "+i,category:i<15?"AI & Technology":"Cybersecurity",published:"2026-12-27T00:00:00Z"}));
+ const {listing,slot,article}=await import("./worker.mjs");
+ let html=await listing(items,new URL("https://tanishqsingh.in/blogs/")).text();
+ assert.equal((html.match(/<article class="blog-card">/g)||[]).length,9);
+ assert.match(html,/repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(html,/class="nav-drop"/);assert.match(html,/class="mobile-drawer"/);assert.match(html,/class="cmdk"/);assert.match(html,/class="site-footer"/);assert.match(html,/Editorial Policy/);
+ assert.match(html,/href="\/blogs\/\?page=2"/);
+ html=await listing(items,new URL("https://tanishqsingh.in/blogs/?category=AI+%26+Technology&page=2")).text();
+ assert.equal((html.match(/<article class="blog-card">/g)||[]).length,6);
+ assert.match(html,/category=AI\+%26\+Technology/);assert.match(html,/aria-current="page">2/);
+ html=await listing(items,new URL("https://tanishqsingh.in/blogs/?page=3")).text();
+ assert.equal((html.match(/<article class="blog-card">/g)||[]).length,2);
+ assert.match(html,/aria-disabled="true">Next/);
+ const content=await article({...items[0],sources:[],intro_sources:[],sections:[]}).text();
+ assert.match(content,/blog-compact-header/);assert.doesNotMatch(content,/class="nav-drop"/);
+ assert.match(content,/Tanishq Singh · Published/);assert.doesNotMatch(content,/AI-assisted, editorially approved/);
+ assert.match(content,/class="site-footer"/);
+ assert.equal(slot(new Date("2026-12-27T01:45:00Z")),"2026-12-27T07");
+ assert.equal(slot(new Date("2026-12-27T09:45:00Z")),"2026-12-27T15");
+ assert.equal(slot(new Date("2026-12-27T17:45:00Z")),"2026-12-27T23");
+ assert.equal(slot(new Date("2026-12-27T21:00:00Z")),"2026-12-27T23");
+});

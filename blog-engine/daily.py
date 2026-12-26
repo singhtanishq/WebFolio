@@ -128,15 +128,16 @@ def retrieve(s):
         if len(s["text"])<100:return None
         return s
     except Exception:return None
-def choose():
+def choose(recent=()):
+    used={url for item in recent for url in item.get("sourceURLs",[])}
     with ThreadPoolExecutor(max_workers=8) as p:
         news=[s for batch in p.map(sources,FEEDS) for s in batch]
         trends=[t for batch in p.map(trend_titles,TREND_FEEDS) for t in batch]
     trend_tokens=[tokens(t) for t in trends]
     candidates=[]
     for a in news:
-        if not a["primary"]:continue
-        matches=[b for b in news if not b["primary"] and domain(a["url"])!=domain(b["url"]) and match(a,b)]
+        if not a["primary"] or a["url"] in used or any(match(a,t) for t in recent):continue
+        matches=[b for b in news if not b["primary"] and b["url"] not in used and domain(a["url"])!=domain(b["url"]) and match(a,b)]
         if not matches:continue
         fresh=max(0,3-(NOW.date()-dt.date.fromisoformat(a["date"])).days)
         popularity=max([len(tokens(a["title"])&t) for t in trend_tokens] or [0])
@@ -146,6 +147,7 @@ def choose():
         # Get independent corroboration, plus the primary source.
         group=[a]+matches[:4]
         with ThreadPoolExecutor(max_workers=5) as p: selected=[s for s in p.map(retrieve,group) if s]
+        selected=[s for s in selected if s["url"] not in used]
         if len(selected)>=2 and any(s["primary"] for s in selected) and any(not s["primary"] for s in selected):
             phrase=" ".join(sorted(tokens(a["title"]))[:4]);coverage=discover_gdelt(phrase) if phrase else 0
             print(f"Selected: {a['title']} (GDELT discovery matches: {coverage})",file=sys.stderr)
@@ -180,7 +182,7 @@ def main():
         summary("# Editorial release result\n"+json.dumps(api("publish",{"date":approval["date"],"editorial":approval}),indent=2));return
     if action=="publish":
         date=sys.argv[2] if len(sys.argv)>2 else ""
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}",date):raise ValueError("Provide approved draft date")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T(?:07|15|23))?",date):raise ValueError("Provide approved draft date")
         summary("# Publishing result\n"+json.dumps(api("publish",{"date":date}),indent=2));return
     if action=="review":
         date=sys.argv[2] if len(sys.argv)>2 else ""
@@ -194,14 +196,16 @@ def main():
         if packet.get("date")==today:
             chosen=packet["sources"]
             print("Using one-time source-checked bootstrap evidence packet.",file=sys.stderr)
-    if not chosen:chosen=choose()
+    if not chosen:chosen=choose(api("recent",{}))
     if not chosen:
         summary("# No article generated\nNo recent primary/independent source pair met the evidence threshold. Nothing was published. This is intentional.");return
-    try:draft=api("generate",{"sources":chosen})
+    try:draft=api("generate",{"sources":chosen,"autoPublish":os.getenv("GITHUB_EVENT_NAME")=="schedule"})
     except urllib.error.HTTPError as e:
         message=e.read(2048).decode(errors="replace")
         summary("# Draft rejected or unavailable\n"+message)
         if e.code==422:return
         raise
-    draft_summary(draft)
+    if "publication" in draft:
+        summary("# Scheduled publishing result\n"+json.dumps(draft["publication"],indent=2))
+    else:draft_summary(draft)
 if __name__=="__main__":main()

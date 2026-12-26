@@ -1,7 +1,7 @@
 name: Daily Insights — research, draft & publish
 on:
   schedule:
-    - cron: '45 1 * * *' # 07:15 IST
+    - cron: '45 1,9,17 * * *' # 07:15, 15:15, 23:15 IST
   push:
     branches: [main]
     paths:
@@ -15,7 +15,7 @@ on:
         options: [generate, review, publish]
         default: generate
       draft_date:
-        description: 'Draft date YYYY-MM-DD (required for review or publish)'
+        description: 'Draft slot YYYY-MM-DDT07/15/23 or legacy YYYY-MM-DD (required for review or publish)'
         type: string
         required: false
 permissions:
@@ -44,6 +44,8 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ] && git diff-tree --no-commit-id --name-only -r HEAD | grep -Fxq blog-engine/editorial-approval.json; then
             python3 blog-engine/daily.py approved-release
-          else
+          elif [ "$GITHUB_EVENT_NAME" != "push" ]; then
             python3 blog-engine/daily.py "$MODE" "$DRAFT_DATE"
+          else
+            echo "Code validated; publishing runs only on schedule or explicit dispatch."
           fi
