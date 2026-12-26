@@ -1,0 +1,37 @@
+{
+  "date": "2026-12-27",
+  "sources": [
+    {
+      "title": "Astronauts Complete First Spacewalk for Thermal Repairs",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/blogs/spacestation/2026/12/24/astronauts-complete-first-spacewalk-for-thermal-repairs/",
+      "date": "2026-12-24",
+      "primary": true,
+      "text": "NASA reported that agency astronaut Anil Menon and Canadian Space Agency astronaut Joshua Kutryk finished a December 24 spacewalk that took six hours and twenty minutes. They removed two of the four connections carrying ammonia through a faulty cooling pump module. A clamp impeded removal of another connection, and the crew did not attempt the fourth. The work was a step in the repair, rather than a completed replacement."
+    },
+    {
+      "title": "NASA to Cover US Spacewalks to Fix Thermal Issue, Replace Pump Module",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/news-release/nasa-to-cover-us-spacewalks-to-fix-thermal-issue-replace-pump-module/",
+      "date": "2026-12-22",
+      "primary": true,
+      "text": "NASA reported that one of the International Space Station's two external thermal-control loops stopped operating unexpectedly on December 21. The remaining loop was functioning normally, the station was stable, and the crew was safe. The agency planned multiple spacewalks to restore the failed loop's functionality and replace its pump module."
+    },
+    {
+      "title": "Astronauts conduct 6 hour spacewalk in bid to repair critical space station cooling system",
+      "publisher": "Reuters",
+      "url": "https://www.reuters.com/science/astronauts-conduct-6-hour-spacewalk-bid-repair-critical-space-station-cooling-2026-12-25/",
+      "date": "2026-12-25",
+      "primary": false,
+      "text": "Reuters reported on December 25 that the Christmas Eve spacewalk began repairing the station's cooling unit. Two of four fluid connections were removed, but a clamp obstructed the remaining work. Reuters described the pump as part of one of two external cooling loops, which regulate temperatures for crew, equipment and scientific apparatus. After the malfunction on Monday, controllers had shut off some nonessential systems to reduce demand on the functioning loop. NASA said seven astronauts remained safe. Further spacewalks were planned to finish the repair."
+    },
+    {
+      "title": "NASA Updates Spacewalk Dates to Replace Space Station Pump Module",
+      "publisher": "NASA",
+      "url": "https://www.nasa.gov/blogs/spacestation/2026/12/24/nasa-updates-spacewalk-dates-to-replace-space-station-pump-module/",
+      "date": "2026-12-24",
+      "primary": true,
+      "text": "In a later December 24 update, NASA said the second spacewalk in the repair series would take place no earlier than Sunday, December 27. The purpose was to restore the external thermal loop that stopped functioning on December 21. The date was provisional as of the update, not a confirmation that the next excursion occurred."
+    }
+  ]
+}

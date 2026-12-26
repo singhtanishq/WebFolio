@@ -13,13 +13,15 @@ import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
 from html.parser import HTMLParser
 from zoneinfo import ZoneInfo
-from collections import Counter
+from pathlib import Path
 
 BASE = "https://tanishqsingh.in/blogs/_api/"
 AUDIENCE = "webfolio-blog-engine"
 FEEDS = [
     ("PIB India", "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1", True),
     ("NASA", "https://www.nasa.gov/feed/", True),
+    ("NASA Space Station", "https://www.nasa.gov/blogs/spacestation/feed/", True),
+    ("NASA Science Voyager", "https://science.nasa.gov/blogs/voyager/feed/", True),
     ("European Space Agency", "https://www.esa.int/rssfeed/Our_Activities", True),
     ("GitHub Blog", "https://github.blog/feed/", True),
     ("Google Blog", "https://blog.google/rss/", True),
@@ -32,6 +34,10 @@ FEEDS = [
     ("The Indian Express", "https://indianexpress.com/section/india/feed/", False),
     ("TechCrunch", "https://techcrunch.com/feed/", False),
     ("Ars Technica", "https://feeds.arstechnica.com/arstechnica/index", False),
+    ("The Guardian Science", "https://www.theguardian.com/science/rss", False),
+    ("The Guardian Technology", "https://www.theguardian.com/technology/rss", False),
+    ("Space.com", "https://www.space.com/feeds/all", False),
+    ("Economic Times Science", "https://economictimes.indiatimes.com/science/rssfeeds/39872847.cms", False),
 ]
 TREND_FEEDS = ["https://trends.google.com/trending/rss?geo=IN","https://trends.google.com/trending/rss?geo=US","https://trends.google.com/trending/rss?geo=GB"]
 STOP = set("a an as at be by for from has how in into is it its of on or our says that the this to was what when where which who why will with you your new latest launches launched launch first unveils announces announced today update updates report reports company india world technology tech research study news".split())
@@ -174,7 +180,16 @@ def main():
     if action=="review":
         date=sys.argv[2] if len(sys.argv)>2 else ""
         draft_summary(api("draft",{"date":date}));return
-    chosen=choose()
+    # One-time reviewed evidence packet for first deployment; never used by scheduled runs.
+    seed=Path(__file__).with_name("bootstrap-evidence.json")
+    today=dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
+    chosen=[]
+    if os.getenv("GITHUB_EVENT_NAME")=="push" and seed.exists():
+        packet=json.loads(seed.read_text())
+        if packet.get("date")==today:
+            chosen=packet["sources"]
+            print("Using one-time source-checked bootstrap evidence packet.",file=sys.stderr)
+    if not chosen:chosen=choose()
     if not chosen:
         summary("# No article generated\nNo recent primary/independent source pair met the evidence threshold. Nothing was published. This is intentional.");return
     try:draft=api("generate",{"sources":chosen})
