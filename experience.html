@@ -36,12 +36,13 @@
     "mainEntity": {
       "@type": "Person",
       "name": "Tanishq Singh",
-      "jobTitle": "Software Developer",
+      "jobTitle": "Growth Engineer",
       "url": "https://tanishqsingh.in/",
       "image": "https://tanishqsingh.in/assets/images/logo.webp",
       "worksFor": {
         "@type": "Organization",
-        "name": "FireShark"
+        "name": "Elantis",
+        "url": "https://elantis.ai/"
       },
       "sameAs": [
         "https://www.linkedin.com/in/tanishq-singh-/",
@@ -98,11 +99,9 @@
         <a href="index.html" class="nav-link">Home</a>
 
         <div class="nav-drop">
-          <button class="nav-link drop-toggle" aria-haspopup="true">
-            About
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="drop-panel">
+          <a href="/about.html" class="nav-link nav-parent">About</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="About submenu" aria-expanded="false" aria-controls="nav-about"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-about">
             <a href="about.html#bio"><i></i>About Me</a>
             <a href="about.html#coding"><i></i>Coding Profile</a>
             <a href="about.html#download"><i></i>Download CV</a>
@@ -110,11 +109,9 @@
         </div>
 
         <div class="nav-drop">
-          <button class="nav-link drop-toggle active" aria-haspopup="true">
-            Experience
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="drop-panel">
+          <a href="/experience.html" class="nav-link nav-parent active" aria-current="page">Experience</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="Experience submenu" aria-expanded="false" aria-controls="nav-experience"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-experience">
             <a href="#work"><i></i>Work Experience</a>
             <a href="#education"><i></i>Education</a>
             <a href="#certifications"><i></i>Certifications</a>
@@ -124,11 +121,9 @@
         </div>
 
         <div class="nav-drop">
-          <button class="nav-link drop-toggle" aria-haspopup="true">
-            Projects
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="drop-panel">
+          <a href="/projects.html" class="nav-link nav-parent">Projects</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="Projects submenu" aria-expanded="false" aria-controls="nav-projects"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-projects">
             <a href="projects.html#personal"><i></i>Personal Projects</a>
             <a href="projects.html#research"><i></i>Research Works</a>
             <a href="projects.html#opensource"><i></i>Open Source</a>
@@ -136,11 +131,9 @@
         </div>
 
         <div class="nav-drop">
-          <button class="nav-link drop-toggle" aria-haspopup="true">
-            Services
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="drop-panel">
+          <a href="/services.html" class="nav-link nav-parent">Services</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="Services submenu" aria-expanded="false" aria-controls="nav-services"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-services">
             <a href="services.html#products"><i></i>Products</a>
             <a href="services.html#consultancy"><i></i>Consultancy</a>
             <a href="services.html#more"><i></i>More</a>
@@ -167,10 +160,11 @@
       <a href="index.html" class="m-link">Home</a>
 
       <div class="m-group">
-        <button class="m-toggle">About
-          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div class="m-panel"><div>
+        <div class="m-group-row">
+          <a href="/about.html" class="m-link">About</a>
+          <button type="button" class="m-toggle" aria-label="About submenu" aria-expanded="false" aria-controls="mobile-about"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-about"><div>
           <a href="about.html#bio">About Me</a>
           <a href="about.html#coding">Coding Profile</a>
           <a href="about.html#download">Download CV</a>
@@ -178,10 +172,11 @@
       </div>
 
       <div class="m-group">
-        <button class="m-toggle">Experience
-          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div class="m-panel"><div>
+        <div class="m-group-row">
+          <a href="/experience.html" class="m-link">Experience</a>
+          <button type="button" class="m-toggle" aria-label="Experience submenu" aria-expanded="false" aria-controls="mobile-experience"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-experience"><div>
           <a href="#work">Work Experience</a>
           <a href="#education">Education</a>
           <a href="#certifications">Certifications</a>
@@ -191,10 +186,11 @@
       </div>
 
       <div class="m-group">
-        <button class="m-toggle">Projects
-          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div class="m-panel"><div>
+        <div class="m-group-row">
+          <a href="/projects.html" class="m-link">Projects</a>
+          <button type="button" class="m-toggle" aria-label="Projects submenu" aria-expanded="false" aria-controls="mobile-projects"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-projects"><div>
           <a href="projects.html#personal">Personal Projects</a>
           <a href="projects.html#research">Research Works</a>
           <a href="projects.html#opensource">Open Source</a>
@@ -202,10 +198,11 @@
       </div>
 
       <div class="m-group">
-        <button class="m-toggle">Services
-          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div class="m-panel"><div>
+        <div class="m-group-row">
+          <a href="/services.html" class="m-link">Services</a>
+          <button type="button" class="m-toggle" aria-label="Services submenu" aria-expanded="false" aria-controls="mobile-services"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-services"><div>
           <a href="services.html#products">Products</a>
           <a href="services.html#consultancy">Consultancy</a>
           <a href="services.html#more">More</a>
@@ -271,8 +268,25 @@
           <div class="tl-marker"></div>
           <div class="tl-card glass spot" data-spot>
             <div class="tl-head">
+              <h3 class="tl-role">Growth Engineer</h3>
+              <span class="tl-period">Oct 2026 - Present</span>
+            </div>
+            <p class="tl-org">Elantis · Full-time · Remote</p>
+            <div class="tl-desc" data-full="Build and maintain high-performance web applications with React and Next.js, driving UI/UX, deployments, and continuous improvements.|Lead SEO, AEO, and GEO initiatives, using analytics to improve organic reach and digital discoverability.|Manage and optimize cloud services across GCP, AWS, and Azure, supporting secure infrastructure, monitoring, and vulnerability remediation.|Develop digital assets and contribute to agentic security research, assessments, and solutions for AI-driven technologies." data-short="Build responsive web experiences and drive SEO, AEO, and GEO growth.|Manage multi-cloud infrastructure and contribute to AI agent security."></div>
+            <button class="tl-more" type="button">
+              <span class="tl-more-label">Read full story</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="tl-tags"><span class="tag">React &amp; Next.js</span><span class="tag">Cloud</span><span class="tag">SEO / AEO / GEO</span><span class="tag">AI Security</span></div>
+          </div>
+        </div>
+
+        <div class="tl-item" data-reveal style="--rd:0ms">
+          <div class="tl-marker"></div>
+          <div class="tl-card glass spot" data-spot>
+            <div class="tl-head">
               <h3 class="tl-role">Software Developer</h3>
-              <span class="tl-period">Oct 2025 - Present</span>
+              <span class="tl-period">Oct 2025 - Oct 2026</span>
             </div>
             <p class="tl-org">FireShark · Full-time · Remote</p>
             <div class="tl-desc" data-full="Designed and built secure, scalable full-stack systems with performance-focused backend and optimized frontend.|Enhanced UI/UX accessibility, responsiveness, and brand consistency ensuring visually appealing and user-friendly web experience.|Managed database systems implementing automated backups, real-time monitoring, and secure access control mechanisms.|Integrated APIs with encryption, authentication, and authorization ensuring compliance and maximum operational security." data-short="Built secure, scalable full-stack apps with optimized performance.|Enhanced responsive UI/UX ensuring consistent branding."></div>
@@ -500,6 +514,19 @@
         </div>
 
         <div class="cert-grid">
+          <div class="cert-card glass spot" data-reveal data-spot style="--rd:0ms">
+            <div class="logo-chip"><img src="assets/images/gfg.webp" alt="" loading="lazy" /></div>
+            <div>
+              <p class="cert-issuer">GeeksforGeeks</p>
+              <h3>Build with Codex</h3>
+            </div>
+            <p>Completed hands-on training and built a project using OpenAI Codex.</p>
+            <a href="https://media.geeksforgeeks.org/auth-certificates/1795458600/b02680832b77fcb8eff1b724039a106a.png" target="_blank" rel="noopener noreferrer" class="credential-btn">
+              View Certificate
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            </a>
+          </div>
+
           <div class="cert-card glass spot" data-reveal data-spot style="--rd:0ms">
             <div class="logo-chip"><img src="assets/images/chatgpt.webp" alt="" loading="lazy" /></div>
             <div>

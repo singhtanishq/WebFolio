@@ -3477,3 +3477,18 @@ html.loaded .hero-title .wi,
     transform: scale(0.73);
   }
 }
+
+/* Direct page links and independent submenu controls. */
+.nav-drop:has(> .nav-parent) { display: flex; align-items: center; }
+.nav-drop > .nav-parent { padding-right: 2px; }
+.nav-drop > .nav-parent.active::after { right: 1px; }
+.nav-arrow { display: inline-flex; align-items: center; justify-content: center; padding: 9px 12px 9px 4px; color: var(--ink-2); }
+.nav-arrow .chev { width: 13px; height: 13px; transition: transform .35s var(--ease-out); }
+.nav-arrow:hover { color: var(--ink); }
+.m-group-row { display: flex; align-items: stretch; border-bottom: 1px solid var(--line); }
+.m-group-row > .m-link { flex: 1; border-bottom: 0; }
+.m-group-row > .m-toggle { flex: 0 0 52px; width: 52px; border-bottom: 0; justify-content: center; }
+.additional-projects-head { margin-top: clamp(42px, 6vw, 72px); }
+.project-card-text .project-links { margin-top: auto; }
+.project-card-text .project-view { margin-left: 0; }
+@media (min-width: 1081px) { #coding .profiles-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } #coding .profile-card { padding: 24px; gap: 14px; } }

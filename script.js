@@ -251,11 +251,12 @@
       const group = toggle.closest(".m-group");
       const isOpen = group.classList.contains("open");
 
-      $$(".m-group.open").forEach((g) =>
-        g.classList.remove("open")
-      );
-
+      $(".m-group.open").forEach((g) => {
+        g.classList.remove("open");
+        g.querySelector(".m-toggle")?.setAttribute("aria-expanded", "false");
+      });
       if (!isOpen) group.classList.add("open");
+      toggle.setAttribute("aria-expanded", String(!isOpen));
     });
   });
 
@@ -266,19 +267,22 @@
       const drop = toggle.closest(".nav-drop");
       const wasOpen = drop.classList.contains("open");
 
-      $$(".nav-drop.open").forEach((d) =>
-        d.classList.remove("open")
-      );
+      $(".nav-drop.open").forEach((d) => {
+        d.classList.remove("open");
+        d.querySelector(".drop-toggle")?.setAttribute("aria-expanded", "false");
+      });
 
       if (!wasOpen) drop.classList.add("open");
+      toggle.setAttribute("aria-expanded", String(!wasOpen));
     });
   });
 
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".nav-drop")) {
-      $$(".nav-drop.open").forEach((d) =>
-        d.classList.remove("open")
-      );
+      $(".nav-drop.open").forEach((d) => {
+        d.classList.remove("open");
+        d.querySelector(".drop-toggle")?.setAttribute("aria-expanded", "false");
+      });
     }
   });
 
@@ -340,7 +344,18 @@
     }
   );
 
-  $$("[data-count]").forEach((el) => {
+  // Completed years since the supplied career start date, shared by home and About.
+  $("[data-experience-start]").forEach((el) => {
+    const [year, month, date] = el.dataset.experienceStart.split("-").map(Number);
+    const now = new Date();
+    const beforeAnniversary = now.getMonth() + 1 < month ||
+      (now.getMonth() + 1 === month && now.getDate() < date);
+    const years = Math.max(0, now.getFullYear() - year - Number(beforeAnniversary));
+    if (el.hasAttribute("data-count")) el.dataset.count = String(years);
+    el.textContent = String(years);
+  });
+
+  $("[data-count]").forEach((el) => {
     if (prefersReduced) {
       el.textContent = parseFloat(
         el.dataset.count
@@ -1430,8 +1445,9 @@
 
     closeDrawer();
 
-    $$(".nav-drop.open").forEach((d) =>
-      d.classList.remove("open")
-    );
+    $(".nav-drop.open").forEach((d) => {
+      d.classList.remove("open");
+      d.querySelector(".drop-toggle")?.setAttribute("aria-expanded", "false");
+    });
   });
 })();

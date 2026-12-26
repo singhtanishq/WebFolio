@@ -69,11 +69,9 @@
         <a href="index.html" class="nav-link">Home</a>
 
         <div class="nav-drop">
-          <button class="nav-link drop-toggle" aria-haspopup="true">
-            About
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="drop-panel">
+          <a href="/about.html" class="nav-link nav-parent">About</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="About submenu" aria-expanded="false" aria-controls="nav-about"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-about">
             <a href="about.html#bio"><i></i>About Me</a>
             <a href="about.html#coding"><i></i>Coding Profile</a>
             <a href="about.html#download"><i></i>Download CV</a>
@@ -81,11 +79,9 @@
         </div>
 
         <div class="nav-drop">
-          <button class="nav-link drop-toggle" aria-haspopup="true">
-            Experience
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="drop-panel">
+          <a href="/experience.html" class="nav-link nav-parent">Experience</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="Experience submenu" aria-expanded="false" aria-controls="nav-experience"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-experience">
             <a href="experience.html#work"><i></i>Work Experience</a>
             <a href="experience.html#education"><i></i>Education</a>
             <a href="experience.html#certifications"><i></i>Certifications</a>
@@ -95,11 +91,9 @@
         </div>
 
         <div class="nav-drop">
-          <button class="nav-link drop-toggle" aria-haspopup="true">
-            Projects
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="drop-panel">
+          <a href="/projects.html" class="nav-link nav-parent">Projects</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="Projects submenu" aria-expanded="false" aria-controls="nav-projects"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-projects">
             <a href="projects.html#personal"><i></i>Personal Projects</a>
             <a href="projects.html#research"><i></i>Research Works</a>
             <a href="projects.html#opensource"><i></i>Open Source</a>
@@ -107,11 +101,9 @@
         </div>
 
         <div class="nav-drop">
-          <button class="nav-link drop-toggle active" aria-haspopup="true">
-            Services
-            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-          </button>
-          <div class="drop-panel">
+          <a href="/services.html" class="nav-link nav-parent active" aria-current="page">Services</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="Services submenu" aria-expanded="false" aria-controls="nav-services"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-services">
             <a href="#products"><i></i>Products</a>
             <a href="#consultancy"><i></i>Consultancy</a>
             <a href="#more"><i></i>More</a>
@@ -138,10 +130,11 @@
       <a href="index.html" class="m-link">Home</a>
 
       <div class="m-group">
-        <button class="m-toggle">About
-          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div class="m-panel"><div>
+        <div class="m-group-row">
+          <a href="/about.html" class="m-link">About</a>
+          <button type="button" class="m-toggle" aria-label="About submenu" aria-expanded="false" aria-controls="mobile-about"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-about"><div>
           <a href="about.html#bio">About Me</a>
           <a href="about.html#coding">Coding Profile</a>
           <a href="about.html#download">Download CV</a>
@@ -149,10 +142,11 @@
       </div>
 
       <div class="m-group">
-        <button class="m-toggle">Experience
-          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div class="m-panel"><div>
+        <div class="m-group-row">
+          <a href="/experience.html" class="m-link">Experience</a>
+          <button type="button" class="m-toggle" aria-label="Experience submenu" aria-expanded="false" aria-controls="mobile-experience"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-experience"><div>
           <a href="experience.html#work">Work Experience</a>
           <a href="experience.html#education">Education</a>
           <a href="experience.html#certifications">Certifications</a>
@@ -162,10 +156,11 @@
       </div>
 
       <div class="m-group">
-        <button class="m-toggle">Projects
-          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div class="m-panel"><div>
+        <div class="m-group-row">
+          <a href="/projects.html" class="m-link">Projects</a>
+          <button type="button" class="m-toggle" aria-label="Projects submenu" aria-expanded="false" aria-controls="mobile-projects"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-projects"><div>
           <a href="projects.html#personal">Personal Projects</a>
           <a href="projects.html#research">Research Works</a>
           <a href="projects.html#opensource">Open Source</a>
@@ -173,10 +168,11 @@
       </div>
 
       <div class="m-group">
-        <button class="m-toggle">Services
-          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
-        </button>
-        <div class="m-panel"><div>
+        <div class="m-group-row">
+          <a href="/services.html" class="m-link">Services</a>
+          <button type="button" class="m-toggle" aria-label="Services submenu" aria-expanded="false" aria-controls="mobile-services"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-services"><div>
           <a href="#products">Products</a>
           <a href="#consultancy">Consultancy</a>
           <a href="#more">More</a>

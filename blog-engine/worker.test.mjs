@@ -38,3 +38,13 @@ test("three-column list, nine items, filter-aware pagination and shared chrome",
  assert.equal(slot(new Date("2026-12-27T17:45:00Z")),"2026-12-27T23");
  assert.equal(slot(new Date("2026-12-27T21:00:00Z")),"2026-12-27T23");
 });
+
+
+test("full navigation has direct page links and responsive blog controls",async()=>{
+ const {listing}=await import("./worker.mjs");const html=await listing([],new URL("https://tanishqsingh.in/blogs/")).text();
+ for(const [label,path] of [["About","about"],["Experience","experience"],["Projects","projects"],["Services","services"]]){
+  assert.ok(html.includes('href="/'+path+'.html" class="nav-link nav-parent">'+label+'</a>'));
+  assert.ok(html.includes('aria-label="'+label+' submenu"'));
+ }
+ assert.match(html,/class="blog-search-icon"/);assert.match(html,/class="blog-search-label">Search/);assert.match(html,/class="blog-toolbar blog-categories"/);assert.match(html,/overflow-x:auto/);
+});
