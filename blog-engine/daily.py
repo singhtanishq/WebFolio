@@ -137,7 +137,7 @@ def retrieve(s):
                 if len(body)>250:s["text"]=(s["text"]+" "+body)[:3200]
         # Independent sources: use only their provided RSS excerpts.
         s["url"]=final
-        if len(s["text"])<100:return None
+        if len(s["text"])<500:return None
         return s
     except Exception:return None
 def choose(recent=()):
@@ -159,8 +159,8 @@ def choose(recent=()):
         # Get independent corroboration, plus the primary source.
         group=[a]+matches[:4]
         with ThreadPoolExecutor(max_workers=5) as p: selected=[s for s in p.map(retrieve,group) if s]
-        selected=[s for s in selected if s["url"] not in used]
-        if len(selected)>=2 and any(s["primary"] for s in selected) and any(not s["primary"] for s in selected):
+        selected=list({s["url"]:s for s in selected if s["url"] not in used and len(s["text"])>=500}.values())
+        if len(selected)>=2 and selected[0]["primary"] and any(not s["primary"] for s in selected) and len({domain(s["url"]) for s in selected})>=2:
             phrase=" ".join(sorted(tokens(a["title"]))[:4]);coverage=discover_gdelt(phrase) if phrase else 0
             print(f"Selected: {a['title']} (GDELT discovery matches: {coverage})",file=sys.stderr)
             return selected
@@ -309,7 +309,7 @@ def attempt_ai(state):
         result=retry_api("fill",{"sources":evidence,"evergreen":evergreen,**({"topic":topic} if topic else {})})
         summary("# Evidence-led generation\n"+json.dumps(result,indent=2))
         return result.get("prepared") is True
-    except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError) as e:
+    except Exception as e:
         message=e.read(1024).decode(errors="replace") if isinstance(e,urllib.error.HTTPError) else str(e)
         summary("::warning::Optional AI draft rejected or unavailable: "+message)
         return False
@@ -332,7 +332,10 @@ def automate():
     max_batch=min(8,target-initial)
     for i in range(max_batch):
         if accepted>=max_batch:break
-        result=retry_api("data",{})
+        try:
+            result=retry_api("data",{})
+        except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError) as e:
+            result={"prepared":False,"reason":"Official data path temporarily unavailable: "+str(e)}
         summary("# Official data analysis\n"+json.dumps(result,indent=2))
         if not result.get("prepared") and result.get("reason") not in ("inventory-target","inventory-target-or-concurrent-update"):
             result=retry_api("case",{})
