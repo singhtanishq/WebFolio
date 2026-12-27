@@ -374,6 +374,7 @@ const DATA_REGIONS=[
 ];
 const DATA_PAIRS=DATA_REGIONS.flatMap(([region,...codes])=>codes.flatMap((a,i)=>codes.slice(i+1).map(b=>({region,a,b}))));
 const DATA_CAPACITY=DATA_PAIRS.length*DATA_INDICATORS.length;
+function dataCandidate(cursor){const index=cursor%DATA_PAIRS.length;return {pair:DATA_PAIRS[index],indicator:DATA_INDICATORS[(index+Math.floor(cursor/DATA_PAIRS.length))%DATA_INDICATORS.length]};}
 const dataURL=(country,indicator)=>"https://api.worldbank.org/v2/country/"+country+"/indicator/"+indicator+"?format=json&per_page=80&source=2";
 function dataSeries(raw,code,indicator){
  const items=Array.isArray(raw)&&Array.isArray(raw[1])?raw[1]:[];
@@ -442,7 +443,7 @@ async function replenishData(env,fetcher=fetch){
  await sql(env,"INSERT OR IGNORE INTO scheduler_state(name,value) VALUES('data_cursor','0')").run();
  const row=await sql(env,"SELECT value FROM scheduler_state WHERE name='data_cursor'").first(),cursor=Number(row.value);
  if(!Number.isSafeInteger(cursor)||cursor<0)throw Error("Invalid data cursor");
- const pair=DATA_PAIRS[cursor%DATA_PAIRS.length],indicator=DATA_INDICATORS[(cursor+Math.floor(cursor/DATA_PAIRS.length))%DATA_INDICATORS.length];
+ const {pair,indicator}=dataCandidate(cursor);
  const advance=()=>sql(env,"UPDATE scheduler_state SET value=? WHERE name='data_cursor' AND value=?",String(cursor+1),String(cursor)).run();
  try{
  const fetchData=async code=>{const response=await fetcher(dataURL(code,indicator[0]),{signal:AbortSignal.timeout(12000)});if(!response.ok||new URL(response.url||dataURL(code,indicator[0])).hostname!=="api.worldbank.org")throw Error("Data endpoint unavailable");return response.json();};
@@ -616,4 +617,4 @@ export default {async scheduled(controller,env){
  const m=p.match(/^\/blogs\/articles\/([a-z0-9-]+)\/$/);if(m){const result=await readRecord(env,m[1]);if(result?.status==="published")return article(result)}
  return frame("Not found | Tanishq Singh Insights","This page is unavailable.","",'<h1>Page not found</h1><p><a href="/blogs/">Return to insights</a></p>',"",404);
  }};
-export {parseGeneratedPart,dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};
+export {dataCandidate,parseGeneratedPart,dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};

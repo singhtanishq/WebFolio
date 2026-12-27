@@ -179,3 +179,10 @@ test("news citation repair retries once, preserves explicit provenance, and reje
  await assert.rejects(()=>parseGeneratedPart(badEnv,"prompt","model",sources,false),/Missing per-paragraph citations/);
  assert.equal(badCalls,2);
 });
+
+import {dataCandidate} from "./worker.mjs";
+test("data cursor visits every country-pair indicator combination once and then refreshes",()=>{
+ const seen=new Set();
+ for(let i=0;i<DATA_CAPACITY;i++){const {pair,indicator}=dataCandidate(i),key=pair.a+":"+pair.b+":"+indicator[0];assert.equal(seen.has(key),false);seen.add(key);}
+ assert.equal(seen.size,DATA_CAPACITY);assert.deepEqual(dataCandidate(DATA_CAPACITY),dataCandidate(0));
+});
