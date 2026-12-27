@@ -1,7 +1,7 @@
 name: Daily Insights — research, draft & publish
 on:
   schedule:
-    - cron: '45 1,9,17 * * *' # 07:15, 15:15, 23:15 IST
+    - cron: '20 * * * *' # Hourly preparation; Cloudflare publishes at 07:15/15:15/23:15 IST
   push:
     branches: [main]
     paths:
@@ -10,10 +10,10 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: 'Generate, review, or publish an explicitly approved draft'
+        description: 'Prepare the next slot, publish current slot, or review drafts'
         type: choice
-        options: [generate, review, publish]
-        default: generate
+        options: [prepare, auto, generate, review, publish]
+        default: prepare
       draft_date:
         description: 'Draft slot YYYY-MM-DDT07/15/23 or legacy YYYY-MM-DD (required for review or publish)'
         type: string
@@ -39,13 +39,15 @@ jobs:
           node --test blog-engine/worker.test.mjs
       - name: Research, draft, or publish
         env:
-          MODE: ${{ inputs.action || 'generate' }}
+          MODE: ${{ inputs.action || 'prepare' }}
           DRAFT_DATE: ${{ inputs.draft_date || '' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "push" ] && git diff-tree --no-commit-id --name-only -r HEAD | grep -Fxq blog-engine/editorial-approval.json; then
             python3 blog-engine/daily.py approved-release
+          elif [ "$GITHUB_EVENT_NAME" = "push" ] && git diff-tree --no-commit-id --name-only -r HEAD | grep -Fxq blog-engine/run-now.json; then
+            python3 blog-engine/daily.py auto
           elif [ "$GITHUB_EVENT_NAME" != "push" ]; then
             python3 blog-engine/daily.py "$MODE" "$DRAFT_DATE"
           else
-            echo "Code validated; publishing runs only on schedule or explicit dispatch."
+            echo "Code validated; Cloudflare owns scheduled publication; this workflow prepares upcoming slots."
           fi

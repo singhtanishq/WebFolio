@@ -7,6 +7,8 @@ import json
 import os
 import re
 import sys
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -31,6 +33,9 @@ FEEDS = [
     ("Google Blog", "https://blog.google/rss/", True),
     ("Microsoft Research", "https://www.microsoft.com/en-us/research/feed/", True),
     ("Mozilla", "https://blog.mozilla.org/en/feed/", True),
+    ("BBC Business", "https://feeds.bbci.co.uk/news/business/rss.xml", False),
+    ("The Guardian Business", "https://www.theguardian.com/business/rss", False),
+    ("The Verge", "https://www.theverge.com/rss/index.xml", False),
     ("BBC Technology", "https://feeds.bbci.co.uk/news/technology/rss.xml", False),
     ("BBC Science", "https://feeds.bbci.co.uk/news/science_and_environment/rss.xml", False),
     ("BBC World", "https://feeds.bbci.co.uk/news/world/rss.xml", False),
@@ -178,8 +183,99 @@ def draft_summary(draft):
         lines+=["## "+s["heading"]]+[p["text"]+" "+cites(p["sources"]) for p in s["paragraphs"]]
     lines+=["## Review",draft["review"]["reason"],"Review all source links and claims, then use the manual workflow with action=publish and draft_date="+draft["date"]+".", "## Sources"]+[f"- [{s['title']}]({s['url']}) — {s['publisher']} ({s['date']})" for s in draft["sources"]]
     summary("\n\n".join(lines))
+
+# Official documentation discovery: deduplicate against the complete published index.
+DOC_INDEXES = [
+    ("Git", "https://git-scm.com/docs", "git-scm.com", "/docs/git-"),
+    ("Python", "https://docs.python.org/3/library/index.html", "docs.python.org", "/3/library/"),
+    ("Python tutorials", "https://docs.python.org/3/tutorial/index.html", "docs.python.org", "/3/tutorial/"),
+]
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__(); self.links=[]
+    def handle_starttag(self, tag, attrs):
+        if tag=="a":
+            url=dict(attrs).get("href")
+            if url:self.links.append(url)
+def official_links(index):
+    publisher,url,host,prefix=index
+    try:
+        data,_=fetch(url,timeout=12)
+        parser=Links();parser.feed(data.decode("utf-8",errors="replace"))
+        out={}
+        for href in parser.links:
+            target=urllib.parse.urljoin(url,href)
+            u=urllib.parse.urlsplit(target)
+            if u.scheme=="https" and u.hostname==host and u.path.startswith(prefix) and not u.fragment:
+                canonical=urllib.parse.urlunsplit((u.scheme,u.netloc,u.path,"",""))
+                if canonical!=url:out[canonical]=publisher
+        return list(out.items())
+    except Exception as e:
+        print(f"Official documentation index unavailable: {publisher} ({type(e).__name__})",file=sys.stderr)
+        return []
+def choose_evergreen(used, recent=()):
+    # A tutorial about a documented API needs one authoritative reference, not a second news outlet.
+    used={x.removesuffix(".html").rstrip("/") for x in used}
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        choices=dict(x for batch in pool.map(official_links,DOC_INDEXES) for x in batch)
+    options=[(u,p) for u,p in choices.items() if u.removesuffix(".html").rstrip("/") not in used and not BLOCK.search(u)]
+    # Rotate selection between slots, so dormant or inaccessible pages do not dominate.
+    options.sort()
+    if options:
+        offset=int(NOW.timestamp()//28800)%len(options)
+        options=options[offset:]+options[:offset]
+    for url,publisher in options[:12]:
+        try:
+            raw,final=fetch(url,timeout=10)
+            if domain(final)!=domain(url):continue
+            page=raw.decode("utf-8",errors="replace")
+            h=re.search(r"<h1\\b[^>]*>(.*?)</h1>",page,re.S|re.I)
+            if not h:continue
+            title=plain(h.group(1))
+            body=re.search(r"<(?:article|main)\\b[^>]*>(.*?)</(?:article|main)>",page,re.S|re.I)
+            evidence=plain(body.group(1) if body else page)
+            if len(evidence)<300 or len(title)<3 or BLOCK.search(title):continue
+            if final.removesuffix(".html").rstrip("/") in used:continue
+            return [dict(title=title[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat(),text=evidence[:3200],primary=True)]
+        except Exception:continue
+    return []
+def retry_api(action,payload):
+    for i in range(3):
+        try:return api(action,payload)
+        except urllib.error.HTTPError as e:
+            if e.code not in (429,500,502,503,504) or i==2:raise
+        except (urllib.error.URLError,TimeoutError):
+            if i==2:raise
+        time.sleep(5*(i+1))
+def automate(prepare=True):
+    state=retry_api("status",{"next":prepare})
+    if state.get("published") or (prepare and (state.get("prepared") or state.get("attempted"))):
+        summary("# Slot already handled\\n"+json.dumps({k:v for k,v in state.items() if k!="usedURLs"},indent=2));return
+    if state.get("attempted"):
+        evidence=[];evergreen=False
+    elif not prepare:
+        # A deliberate immediate smoke run exercises the reserve publication path.
+        evidence=[];evergreen=False
+    else:
+        try:evidence=choose(retry_api("recent",{}))
+        except Exception as e:
+            print(f"News discovery unavailable: {type(e).__name__}",file=sys.stderr);evidence=[]
+        evergreen=not bool(evidence)
+        if evergreen:evidence=choose_evergreen(state.get("usedURLs",[]))
+    if prepare and not evidence:
+        summary("# No usable evidence yet; scheduled Worker will publish a reserve if necessary.");return
+    try:
+        result=retry_api("prepare" if prepare else "auto",{"sources":evidence,"evergreen":evergreen,"date":state["date"]})
+        summary("# Automation result\\n"+json.dumps(result,indent=2))
+    except urllib.error.HTTPError as e:
+        if prepare and e.code in (409,422):
+            summary("# Preparation skipped; scheduled Worker will publish reserve\\n"+e.read(1024).decode(errors="replace"));return
+        raise
+
 def main():
     action=sys.argv[1] if len(sys.argv)>1 else "generate"
+    if action in ("auto","prepare"):
+        automate(prepare=action=="prepare");return
     if action=="approved-release":
         if os.getenv("GITHUB_EVENT_NAME")!="push":raise ValueError("Release requires an explicit approval commit")
         approval=json.loads(Path(__file__).with_name("editorial-approval.json").read_text())

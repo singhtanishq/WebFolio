@@ -71,3 +71,17 @@ test("AI-readable documents and sitemap reflect the live published index",async(
  const limited=await (await worker.fetch(req("/llms-full.txt"),env)).text();assert.equal((limited.match(/Published evidence paragraph/g)||[]).length,10);assert.match(limited,/\/blogs\/articles\/story-29\//);assert.doesNotMatch(limited,/\/blogs\/articles\/story-30\//);
  const sitemap=await (await worker.fetch(req("/blogs/sitemap.xml"),env)).text();assert.match(sitemap,/\/blogs\/articles\/story-34\//);
 });
+
+test("reserve publishing is AI-independent, idempotent, and feeds discovery files",async()=>{
+ const {runSlot,autoStatus,RESERVE,slot}=await import("./worker.mjs");
+ const kv=new Map();const env={BLOG:{get:async k=>kv.get(k)||null,put:async(k,v)=>kv.set(k,k.startsWith("attempt:")?v:JSON.parse(v))},AI:{run:async()=>{throw Error("AI down")}}};
+ const first=await runSlot(env,{},"2026-12-27T07");
+ assert.equal(first.published,true);assert.equal(first.kind,"reserve");
+ const second=await runSlot(env,{},"2026-12-27T07");assert.equal(second.alreadyPublished,true);
+ assert.equal(kv.get("published-index").length,1);
+ const next=await runSlot(env,{},"2026-12-27T15");assert.equal(next.published,true);assert.notEqual(next.url,first.url);
+ assert.equal((await autoStatus(env,"2026-12-27T15")).reserveRemaining,RESERVE.length-2);
+ for(const path of ["/blogs/sitemap.xml","/blogs/feed.xml","/llms.txt","/llms-full.txt"]){const body=await (await worker.fetch(new Request("https://tanishqsingh.in"+path),env)).text();assert.ok(body.includes(first.url));assert.ok(body.includes(next.url));}
+ assert.equal((await worker.fetch(new Request(first.url),env)).status,200);
+ for(const row of RESERVE){assert.match(row[2],/^https:\/\//);assert.ok(row[5].length>80&&row[7].length>80);}
+});
