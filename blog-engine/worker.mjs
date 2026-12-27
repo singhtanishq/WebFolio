@@ -172,9 +172,11 @@ async function generate(env,input){
  const title=evergreen?"A practical guide to "+topic.replace(/¶/g,"").slice(0,82):topic.slice(0,100);
  const model=(state.ready<3&&state.attemptsRemaining>=10)||state.attemptsRemaining===3?MODEL:SMALL;
  const angles=evergreen?["Concepts, purpose, prerequisites, and how the feature works. Do not cover the workflow or troubleshooting yet.","A practical walkthrough, examples and steps supported by the documentation. Do not repeat conceptual explanations.","Specific configuration options, practical alternatives and their tradeoffs, supported by documentation. Avoid repeating setup.","Common mistakes, limitations, interpretation of results, troubleshooting and a practical checklist. Do not repeat earlier sections."]:["What happened, documented context, and the primary evidence.","What independent sources corroborate and how the event fits the documented context.","Implications and concrete examples that are supported by evidence.","What the evidence does and does not establish, uncertainty and what readers should watch next."];
+ const notes=await modelText(env,"Extract a comprehensive set of concise factual notes from the supplied documentary evidence. Use your own phrasing and retain source IDs. Preserve exact identifiers and syntax only where necessary. Do not write an article, do not invent facts. Evidence: "+evidence,SMALL,1400);
+ const writingEvidence=notes.length>=400?notes:evidence;
  let sections=[];
  for(let i=0;i<angles.length;i++){
-  const prompt=instruction+"Topic: "+topic+". Part "+(i+1)+" of 4. Focus: "+angles[i]+" Write 500–600 words in 2 or 3 sections. Output only plain text: each heading starts ##, each paragraph on a single line, separated by blank lines. Each paragraph ends with citation IDs. Do not include title, intro, conclusion outside headings. Do not write another introduction. Avoid these prior headings and previously covered points: "+sections.map(s=>s.heading+": "+s.paragraphs[0]?.text.slice(0,200)).join("; ")+". Evidence: "+evidence;
+  const prompt=instruction+"Topic: "+topic+". Part "+(i+1)+" of 4. Focus: "+angles[i]+" Write 500–600 words in 2 or 3 sections. Output only plain text: each heading starts ##, each paragraph on a single line, separated by blank lines. Each paragraph ends with citation IDs. Do not include title, intro, conclusion outside headings. Do not write another introduction. Avoid these prior headings and previously covered points: "+sections.map(s=>s.heading+": "+s.paragraphs[0]?.text.slice(0,200)).join("; ")+". Evidence: "+writingEvidence;
   const part=parsePart(await modelText(env,prompt,model,1800),sources.map(s=>s.id),evergreen);sections.push(...part);
  }
  const raw=await modelText(env,"Return exactly three lines, no labels: descriptive engaging factual title (45–100 characters); factual summary (80–200 characters); one category from "+categories.join(", ")+". Topic: "+title+". Evidence: "+evidence.slice(0,16000),model,180);
@@ -182,12 +184,19 @@ async function generate(env,input){
  const goodTitle=lines[0]?.length>=35&&lines[0].length<=110?lines[0]:(title.length>=35?title:"A practical explanation of "+title).slice(0,110);
  const goodDescription=lines[1]?.length>=60&&lines[1].length<=240?lines[1]:("Explore "+topic+" through documented concepts, practical examples, limitations and guidance grounded in the official source material.").slice(0,230);
  const words=()=>sections.flatMap(s=>s.paragraphs).reduce((n,p)=>n+countWords(p.text),0);
- if(words()<1500){const more=await modelText(env,instruction+"Topic: "+topic+". Add 350–550 new words as two sections, each heading begins ##. Focus on documented practical scenarios and limitations not covered previously. Previous headings: "+sections.map(s=>s.heading).join("; ")+". Evidence: "+evidence,model,1400);sections.push(...parsePart(more,sources.map(s=>s.id),evergreen));}
+ if(words()<1500){const more=await modelText(env,instruction+"Topic: "+topic+". Add 350–550 new words as two sections, each heading begins ##. Focus on documented practical scenarios and limitations not covered previously. Previous headings: "+sections.map(s=>s.heading).join("; ")+". Evidence: "+writingEvidence,model,1400);sections.push(...parsePart(more,sources.map(s=>s.id),evergreen));}
  while(words()>2500&&sections.length>3){const last=sections[sections.length-1];if(last.paragraphs.length>1)last.paragraphs.pop();else sections.pop();}
  while(sections.length>15){const last=sections.pop();const prev=sections[sections.length-1];if(prev.paragraphs.length+last.paragraphs.length<=8)prev.paragraphs.push(...last.paragraphs);}
  const a=validateArticle({title:goodTitle,description:goodDescription,category:categories.includes(lines[2])?lines[2]:"AI & Technology",intro_sources:sources.map(s=>s.id),sections},sources,evergreen);
  // A separate factual review must approve; no bypass when AI or evidence fails.
- const review=await modelText(env,"Check draft against evidence for factual grounding, unsupported claims, unsafe advice, excessive copying or repeated material. Respond PASS only if acceptable, otherwise FAIL and reason. Draft: "+JSON.stringify({...a,sources:undefined})+" Evidence: "+evidence,model,200);
+ // Detect long verbatim prose matches separately; exact technical identifiers and short command syntax are not prose copying.
+ const tokenise=t=>t.toLowerCase().match(/[a-z0-9]+/g)||[];
+ const sourceTokens=tokenise(sources.map(s=>s.text).join(" ")), grams=new Set();
+ for(let i=0;i+14<=sourceTokens.length;i++)grams.add(sourceTokens.slice(i,i+14).join(" "));
+ const drafted=tokenise(a.sections.flatMap(s=>s.paragraphs.map(p=>p.text)).join(" "));let shared=0;
+ for(let i=0;i+14<=drafted.length;i++)if(grams.has(drafted.slice(i,i+14).join(" ")))shared++;
+ if(shared>Math.max(3,drafted.length*0.015))throw Error("Draft contains excessive verbatim source prose");
+ const review=await modelText(env,"Check draft against source evidence for factual grounding, unsupported claims, unsafe advice, misinformation or repeated material. Do not reject just because exact command syntax or identifiers match source documentation; long verbatim copying is checked separately. Respond PASS only if materially supported, otherwise FAIL and reason. Draft: "+JSON.stringify({...a,sources:undefined})+" Evidence: "+evidence,model,200);
  if(!/^PASS\b/i.test(review))throw Error("Editorial review rejected: "+review.slice(0,160));
  const record={...a,kind:evergreen?"evergreen":"news",sources:a.sources.map(({text,...s})=>s)};
  const stored=await sql(env,"INSERT OR IGNORE INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING slug",record.slug,record.title,record.description,record.category,record.kind,now,record.words,JSON.stringify(record.sources.map(s=>s.url)),key,await pack(record)).first();
@@ -202,7 +211,18 @@ async function unpack(body){if(!body.startsWith("gz:"))return JSON.parse(body);c
 async function readRecord(env,slug){
  if(!env.ARCHIVE)return env.BLOG.get("article:"+slug,{type:"json"});
  const r=await sql(env,"SELECT body,published,slot FROM articles WHERE slug=? AND published IS NOT NULL",slug).first();if(!r)return null;
- return {...await unpack(r.body),published:r.published,draftDate:r.slot,status:"published"};
+ const body=r.body.startsWith("kv:")?await env.BLOG.get(r.body.slice(3)):r.body;
+ if(!body)throw Error("Archived article unavailable");
+ return {...await unpack(body),published:r.published,draftDate:r.slot,status:"published"};
+}
+async function archiveOld(env){
+ // Keep the original until a subsequent read verifies the exact compressed snapshot.
+ const cutoff=new Date(Date.now()-180*86400000).toISOString();
+ const r=await sql(env,"SELECT slug,body FROM articles WHERE published IS NOT NULL AND published<? AND body LIKE 'gz:%' ORDER BY published LIMIT 1",cutoff).first();
+ if(!r)return {archived:false};
+ const key="long-archive:"+r.slug,previous=await env.BLOG.get(key);
+ if(previous===r.body){await unpack(previous);await sql(env,"UPDATE articles SET body=? WHERE slug=? AND body=?","kv:"+key,r.slug,r.body).run();return {archived:true,slug:r.slug};}
+ await env.BLOG.put(key,r.body);return {archived:false,staged:true,slug:r.slug};
 }
 async function runSlot(env,date=slot()){
  const old=await sql(env,"SELECT slug FROM articles WHERE slot=?",date).first();if(old)return {alreadyPublished:true,date,url:BASE+articlePath(old)};
@@ -296,6 +316,8 @@ async function llms(request,env,full){
 
 export default {async scheduled(controller,env){
  const res=await recover(env);console.log(JSON.stringify({event:"publication",results:res}));
+ try{console.log(JSON.stringify({event:"archive",...await archiveOld(env)}));
+ if(controller.cron==="45 3,11,19 * * *"){await sql(env,"DELETE FROM attempts WHERE day<?",new Date(Date.now()-7*86400000).toISOString().slice(0,10)).run();await sql(env,"DELETE FROM articles WHERE published IS NULL AND kind='news' AND created<?",new Date(Date.now()-3*86400000).toISOString()).run();}}catch(e){console.warn("Archive deferred: "+String(e.message).slice(0,150));}
  if(controller.cron!=="45 1,9,17 * * *"||res.some(r=>!r.published&&!r.alreadyPublished)){const p=await prepareDirect(env,slot());console.log(JSON.stringify({event:"replenishment",...p}));if(p.prepared)await recover(env);}
  },async fetch(request,env){
  const url=new URL(request.url),p=url.pathname;
@@ -324,4 +346,4 @@ export default {async scheduled(controller,env){
  const m=p.match(/^\/blogs\/articles\/([a-z0-9-]+)\/$/);if(m){const result=await readRecord(env,m[1]);if(result?.status==="published")return article(result)}
  return frame("Not found | Tanishq Singh Insights","This page is unavailable.","",'<h1>Page not found</h1><p><a href="/blogs/">Return to insights</a></p>',"",404);
  }};
-export {validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover};
+export {validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};

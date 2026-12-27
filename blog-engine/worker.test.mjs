@@ -74,11 +74,11 @@ test("AI-readable documents and sitemap reflect the live published index",async(
 
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {runSlot,pack,unpack,parsePart,status} from "./worker.mjs";
+import {runSlot,pack,unpack,parsePart,status,archiveOld} from "./worker.mjs";
 test("rolling inventory rejects short posts, preserves 1500–2500-word bounds, and publishes each slot once",async()=>{
  const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
- const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)})}}}}};
- const env={ARCHIVE};
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
+ const kv=new Map();const env={ARCHIVE,BLOG:{get:async k=>kv.get(k),put:async(k,v)=>kv.set(k,v)}};
  const source={id:"S1",url:"https://docs.python.org/3/library/venv.html",title:"venv",publisher:"Python",date:"2026-12-27"};
  const draft={title:"How to work with isolated Python virtual environments",description:"An original practical introduction to Python environments and dependencies.",category:"AI & Technology",intro_sources:["S1"],sections:Array.from({length:3},(_,i)=>({heading:"Section "+i,paragraphs:Array.from({length:3},(_,j)=>({text:Array.from({length:180},(_,k)=>"word"+i+j+k).join(" "),sources:["S1"]}))}))};
  const a=validateArticle(draft,[source],true);assert.equal(a.words,1620);assert.throws(()=>validateArticle({...draft,sections:draft.sections.slice(0,2)},[source],true));
@@ -94,6 +94,9 @@ test("rolling inventory rejects short posts, preserves 1500–2500-word bounds, 
  const second=await runSlot(env,"2026-12-28T15");assert.notEqual(first.url,second.url);
  assert.equal((await status(env)).ready,19);
  for(const path of ["/blogs/","/blogs/sitemap.xml","/blogs/feed.xml","/llms.txt","/llms-full.txt"]){const contents=await (await worker.fetch(new Request("https://tanishqsingh.in"+path),env)).text();assert.ok(contents.includes("article-1"));assert.ok(contents.includes("article-2"));}
+ assert.equal((await worker.fetch(new Request(first.url),env)).status,200);
+ db.prepare("UPDATE articles SET published=? WHERE slug=?").run("2020-01-01T00:00:00Z","article-1");
+ assert.equal((await archiveOld(env)).staged,true);assert.equal((await archiveOld(env)).archived,true);
  assert.equal((await worker.fetch(new Request(first.url),env)).status,200);
  assert.equal((await worker.fetch(new Request("https://tanishqsingh.in/blogs/articles/article-0/"),env)).status,404);
 });
