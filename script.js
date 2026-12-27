@@ -251,7 +251,7 @@
       const group = toggle.closest(".m-group");
       const isOpen = group.classList.contains("open");
 
-      $(".m-group.open").forEach((g) => {
+      $$(".m-group.open").forEach((g) => {
         g.classList.remove("open");
         g.querySelector(".m-toggle")?.setAttribute("aria-expanded", "false");
       });
@@ -267,7 +267,7 @@
       const drop = toggle.closest(".nav-drop");
       const wasOpen = drop.classList.contains("open");
 
-      $(".nav-drop.open").forEach((d) => {
+      $$(".nav-drop.open").forEach((d) => {
         d.classList.remove("open");
         d.querySelector(".drop-toggle")?.setAttribute("aria-expanded", "false");
       });
@@ -279,7 +279,7 @@
 
   document.addEventListener("click", (e) => {
     if (!e.target.closest(".nav-drop")) {
-      $(".nav-drop.open").forEach((d) => {
+      $$(".nav-drop.open").forEach((d) => {
         d.classList.remove("open");
         d.querySelector(".drop-toggle")?.setAttribute("aria-expanded", "false");
       });
@@ -345,7 +345,7 @@
   );
 
   // Completed years since the supplied career start date, shared by home and About.
-  $("[data-experience-start]").forEach((el) => {
+  $$("[data-experience-start]").forEach((el) => {
     const [year, month, date] = el.dataset.experienceStart.split("-").map(Number);
     const now = new Date();
     const beforeAnniversary = now.getMonth() + 1 < month ||
@@ -355,7 +355,7 @@
     el.textContent = String(years);
   });
 
-  $("[data-count]").forEach((el) => {
+  $$("[data-count]").forEach((el) => {
     if (prefersReduced) {
       el.textContent = parseFloat(
         el.dataset.count
@@ -477,7 +477,7 @@
 
   const codeBody = $(".code-body");
 
-  if (codeBody && !prefersReduced) {
+  if (codeBody) {
     const CODE = [
       [["tk-cm", "// hi, I'm Tanishq 👋"]],
       [
@@ -618,7 +618,24 @@
       }
     }
 
-    typeCode();
+    if (prefersReduced) {
+      CODE.forEach((tokens, index) => {
+        const row = document.createElement("div");
+        const number = document.createElement("span");
+        number.className = "ln";
+        number.textContent = String(index + 1).padStart(2, " ") + "  ";
+        row.appendChild(number);
+        tokens.forEach(([cls, value]) => {
+          const span = document.createElement("span");
+          span.className = cls;
+          span.textContent = value;
+          row.appendChild(span);
+        });
+        codeBody.appendChild(row);
+      });
+    } else {
+      typeCode();
+    }
   }
 
   (function initParticles() {
@@ -1399,6 +1416,7 @@
         "open",
         expanded
       );
+      btn.setAttribute("aria-expanded", String(expanded));
     }
   }
 
@@ -1445,7 +1463,7 @@
 
     closeDrawer();
 
-    $(".nav-drop.open").forEach((d) => {
+    $$(".nav-drop.open").forEach((d) => {
       d.classList.remove("open");
       d.querySelector(".drop-toggle")?.setAttribute("aria-expanded", "false");
     });
