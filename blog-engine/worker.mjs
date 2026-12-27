@@ -187,8 +187,17 @@ async function generate(env,input){
  const lines=raw.split(/\n+/).map(s=>s.trim().replace(/^\*\*|\*\*$/g,"").replace(/^(?:title|summary|description|category):\s*/i,"")).filter(Boolean);
  const goodTitle=lines[0]?.length>=35&&lines[0].length<=110?lines[0]:(title.length>=35?title:"A practical explanation of "+title).slice(0,110);
  const goodDescription=lines[1]?.length>=60&&lines[1].length<=240?lines[1]:("Explore "+topic+" through documented concepts, practical examples, limitations and guidance grounded in the official source material.").slice(0,230);
+ function normalize(){
+ const seen=new Set();sections=sections.map(s=>({...s,paragraphs:s.paragraphs.flatMap(p=>{
+ const text=p.text.trim();if(text.length<80||seen.has(text.toLowerCase()))return [];seen.add(text.toLowerCase());
+ if(text.length<=3500)return [{...p,text}];
+ const chunks=[];let current="";for(const sentence of text.split(/(?<=[.!?])\s+/)){if(current.length+sentence.length>2500&&current){chunks.push(current);current="";}current+=(current?" ":"")+sentence;}if(current)chunks.push(current);
+ return chunks.filter(x=>x.length>=80&&x.length<=3500).map(text=>({...p,text}));
+ })})).filter(s=>s.paragraphs.length).flatMap(s=>{const out=[];for(let i=0;i<s.paragraphs.length;i+=8)out.push({heading:s.heading,paragraphs:s.paragraphs.slice(i,i+8)});return out;});
+ }
+ normalize();
  const words=()=>sections.flatMap(s=>s.paragraphs).reduce((n,p)=>n+countWords(p.text),0);
- if(words()<1500){const more=await modelText(env,instruction+"Topic: "+topic+". Add 350–550 new words as two sections, each heading begins ##. Focus on documented practical scenarios and limitations not covered previously. Previous headings: "+sections.map(s=>s.heading).join("; ")+". Evidence: "+writingEvidence,model,1400);sections.push(...parsePart(more,sources.map(s=>s.id),evergreen));}
+ if(words()<1500){const more=await modelText(env,instruction+"Topic: "+topic+". Add 350–550 new words as two sections, each heading begins ##. Focus on documented practical scenarios and limitations not covered previously. Previous headings: "+sections.map(s=>s.heading).join("; ")+". Evidence: "+writingEvidence,model,1400);sections.push(...parsePart(more,sources.map(s=>s.id),evergreen));normalize();}
  while(words()>2500&&sections.length>3){const last=sections[sections.length-1];if(last.paragraphs.length>1)last.paragraphs.pop();else sections.pop();}
  while(sections.length>15){const last=sections.pop();const prev=sections[sections.length-1];if(prev.paragraphs.length+last.paragraphs.length<=8)prev.paragraphs.push(...last.paragraphs);}
  const a=validateArticle({title:goodTitle,description:goodDescription,category:categories.includes(lines[2])?lines[2]:"AI & Technology",intro_sources:sources.map(s=>s.id),sections},sources,evergreen);
