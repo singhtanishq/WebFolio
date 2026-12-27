@@ -120,7 +120,7 @@ function validateArticle(a,sources,evergreen=false){
  const cited=new Set(), paras=new Set();let words=0;
  const checkIds=ids=>{if(!Array.isArray(ids)||!ids.length||ids.some(id=>!sources.some(s=>s.id===id)))throw Error("Invalid citations");ids.forEach(id=>cited.add(id));};
  checkIds(a.intro_sources);
- for(const sec of a.sections){if(typeof sec.heading!=="string"||sec.heading.length<3||sec.heading.length>140||!Array.isArray(sec.paragraphs)||sec.paragraphs.length<1||sec.paragraphs.length>8)throw Error("Invalid section");
+ for(const sec of a.sections){if(typeof sec.heading!=="string"||sec.heading.length<3||sec.heading.length>140||!Array.isArray(sec.paragraphs)||sec.paragraphs.length<1||sec.paragraphs.length>8)throw Error("Invalid section: heading="+(sec.heading?.length??0)+", paragraphs="+(sec.paragraphs?.length??0));
  for(const p of sec.paragraphs){if(typeof p.text!=="string"||p.text.length<80||p.text.length>3500||paras.has(p.text.trim().toLowerCase()))throw Error("Invalid or repeated paragraph");paras.add(p.text.trim().toLowerCase());checkIds(p.sources);words+=countWords(p.text);}}
  if(words<1500||words>2500||cited.size<(evergreen?1:2))throw Error("Article word count or citations rejected: "+words);
  return {...a,slug:slugify(a.title),words,sources:sources.filter(s=>cited.has(s.id))};
@@ -156,7 +156,11 @@ function parsePart(txt,sourceIds,official=false){
   if(value.length<80&&official)continue;
   current.paragraphs.push({text:value,sources:ids});
  }
- const usable=sections.filter(s=>s.paragraphs.length);if(!usable.length)throw Error("Malformed long-form section");
+ const usable=sections.filter(s=>s.paragraphs.length).flatMap((s,i)=>{
+ const heading=s.heading.replace(/^#+\s*/,"").trim();
+ const parts=[];for(let j=0;j<s.paragraphs.length;j+=8)parts.push({heading:((heading.length>=3?heading:"Practical considerations")+(j?" — continued":"")).slice(0,140),paragraphs:s.paragraphs.slice(j,j+8)});
+ return parts;
+ });if(!usable.length)throw Error("Malformed long-form section");
  return usable;
 }
 async function generate(env,input){
@@ -170,7 +174,7 @@ async function generate(env,input){
  const evidence=JSON.stringify(sources);
  const instruction="Write original, accurate, useful long-form prose, based only on relevant source facts; clearly label illustrative examples and interpretations. No copied prose, unsupported claims, quotes, invented commands, high-stakes advice, filler or repetition. Each paragraph must end in its supporting IDs, e.g. [S1] or [S1,S2]. ";
  const title=evergreen?"A practical guide to "+topic.replace(/¶/g,"").slice(0,82):topic.slice(0,100);
- const model=(state.ready<3&&state.attemptsRemaining>=10)||state.attemptsRemaining===3?MODEL:SMALL;
+ const model=(state.ready<3&&state.attemptsRemaining>=7)||state.attemptsRemaining===3?MODEL:SMALL;
  const angles=evergreen?["Concepts, purpose, prerequisites, and how the feature works. Do not cover the workflow or troubleshooting yet.","A practical walkthrough, examples and steps supported by the documentation. Do not repeat conceptual explanations.","Specific configuration options, practical alternatives and their tradeoffs, supported by documentation. Avoid repeating setup.","Common mistakes, limitations, interpretation of results, troubleshooting and a practical checklist. Do not repeat earlier sections."]:["What happened, documented context, and the primary evidence.","What independent sources corroborate and how the event fits the documented context.","Implications and concrete examples that are supported by evidence.","What the evidence does and does not establish, uncertainty and what readers should watch next."];
  const notes=await modelText(env,"Extract a comprehensive set of concise factual notes from the supplied documentary evidence. Use your own phrasing and retain source IDs. Preserve exact identifiers and syntax only where necessary. Do not write an article, do not invent facts. Evidence: "+evidence,SMALL,1400);
  const writingEvidence=notes.length>=400?notes:evidence;
