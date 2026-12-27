@@ -236,7 +236,7 @@ def choose_evergreen(used, recent=()):
             evidence=plain(body.group(1) if body else page)
             if len(evidence)<300 or len(title)<3 or BLOCK.search(title):continue
             if final.removesuffix(".html").rstrip("/") in used:continue
-            return [dict(title=title[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat(),text=evidence[:3200],primary=True)]
+            return [dict(title=title[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat()+" (retrieved)",text=evidence[:3200],primary=True)]
         except Exception:continue
     return []
 def retry_api(action,payload):
@@ -250,7 +250,7 @@ def retry_api(action,payload):
 def automate(prepare=True):
     state=retry_api("status",{"next":prepare})
     if state.get("published") or (prepare and (state.get("prepared") or state.get("attempted"))):
-        summary("# Slot already handled\\n"+json.dumps({k:v for k,v in state.items() if k!="usedURLs"},indent=2));return
+        summary("# Slot already handled\n"+json.dumps({k:v for k,v in state.items() if k!="usedURLs"},indent=2));return
     if state.get("attempted"):
         evidence=[];evergreen=False
     elif not prepare:
@@ -266,10 +266,10 @@ def automate(prepare=True):
         summary("# No usable evidence yet; scheduled Worker will publish a reserve if necessary.");return
     try:
         result=retry_api("prepare" if prepare else "auto",{"sources":evidence,"evergreen":evergreen,"date":state["date"]})
-        summary("# Automation result\\n"+json.dumps(result,indent=2))
+        summary("# Automation result\n"+json.dumps(result,indent=2))
     except urllib.error.HTTPError as e:
         if prepare and e.code in (409,422):
-            summary("# Preparation skipped; scheduled Worker will publish reserve\\n"+e.read(1024).decode(errors="replace"));return
+            summary("# Preparation skipped; scheduled Worker will publish reserve\n"+e.read(1024).decode(errors="replace"));return
         raise
 
 def main():

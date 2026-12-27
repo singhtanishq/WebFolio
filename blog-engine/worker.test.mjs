@@ -85,3 +85,19 @@ test("reserve publishing is AI-independent, idempotent, and feeds discovery file
  assert.equal((await worker.fetch(new Request(first.url),env)).status,200);
  for(const row of RESERVE){assert.match(row[2],/^https:\/\//);assert.ok(row[5].length>80&&row[7].length>80);}
 });
+
+test("Cloudflare-only preparation respects an already consumed slot",async()=>{
+ const {prepareDirect}=await import("./worker.mjs");
+ const env={BLOG:{get:async k=>k.startsWith("attempt:")?"1":null}};
+ const result=await prepareDirect(env,"2026-12-28T07",async()=>{throw Error("Must not fetch")});
+ assert.equal(result.prepared,false);assert.match(result.reason,/Already/);
+});
+
+test("direct official-documentation preparation works without GitHub",async()=>{
+ const {prepareDirect}=await import("./worker.mjs");
+ const kv=new Map();const env={BLOG:{get:async k=>kv.get(k)||null,put:async(k,v)=>kv.set(k,k.startsWith("attempt:")?v:JSON.parse(v))},
+ AI:{run:async(_model,options)=>options.max_tokens===300?{response:{pass:true,reason:"Supported"}}:{response:{title:"A Practical Explanation of a Documented Command for Beginners",description:"This test tutorial demonstrates the expected shape of a source-backed evergreen draft.",category:"AI & Technology",intro_sources:["S1"],sections:[{heading:"Step one",paragraphs:[{text:"A test paragraph establishes the structure of the article for this mock documentation. ".repeat(5),sources:["S1"]}]},{heading:"Step two",paragraphs:[{text:"A second mock paragraph supplies enough words for the validation logic and checks the structure. ".repeat(5),sources:["S1"]}]}]}}}};
+ const mock=async url=>({ok:true,url,headers:new Headers(),text:async()=>url.endsWith("/docs")||url.endsWith("index.html")?'<a href="https://git-scm.com/docs/git-check-ignore">Git command</a>':'<main><h1>Git check-ignore</h1>'+('Mock documentation evidence. '.repeat(50))+'</main>'});
+ const result=await prepareDirect(env,"2026-12-28T07",mock);
+ assert.equal(result.prepared,true);assert.ok(kv.has("draft:2026-12-28T07"));
+});

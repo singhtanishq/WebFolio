@@ -180,6 +180,42 @@ async function autoStatus(env,date=slot()){
  const used=new Set([...list.flatMap(x=>x.sourceURLs||[]),...available.flatMap(x=>x.sources.map(s=>s.url))]);
  return {date,prepared,published:!!prior,url:prior?BASE+articlePath(prior):null,attempted:!!(await env.BLOG.get("attempt:"+date)),reserveRemaining:RESERVE.filter(r=>!list.some(a=>a.slug===slugify(r[0]))).length+available.length,canReplenish:available.length<12&&!(await env.BLOG.get("spare-attempt:"+day())),usedURLs:[...used].slice(-1500)};
 }
+
+async function prepareDirect(env,date,fetcher=fetch){
+ // The cron publisher can prepare its own next slot if GitHub stops running.
+ // The same one-attempt-per-slot budget applies. Never use arbitrary linked hosts.
+ if(await env.BLOG.get("draft:"+date)||await env.BLOG.get("attempt:"+date))return {prepared:false,reason:"Already prepared or attempted"};
+ const list=await getIndex(env),queue=await env.BLOG.get("reserve-queue",{type:"json"})||[];
+ const normalize=url=>url.replace(/\.html$/,"").replace(/\/$/,"");
+ const used=new Set([...list.flatMap(a=>a.sourceURLs||[]),...queue.flatMap(a=>(a.sources||[]).map(s=>s.url))].map(normalize));
+ const roots=["https://git-scm.com/docs","https://docs.python.org/3/library/index.html","https://docs.python.org/3/tutorial/index.html"];
+ const get=async url=>{
+   const r=await fetcher(url,{headers:{"User-Agent":"WebFolioInsights/1.0 (+https://tanishqsingh.in/blogs/editorial/)"},signal:AbortSignal.timeout(12000)});
+   if(!r.ok||!officialDoc(r.url)&&!roots.includes(r.url))throw Error("Documentation unavailable");
+   const size=Number(r.headers.get("content-length")||0);if(size>1500000)throw Error("Documentation exceeds limit");
+   const data=await r.text();if(data.length>1500000)throw Error("Documentation exceeds limit");return data;
+ };
+ const strip=s=>s.replace(/<(script|style|nav|header|footer)\b[^>]*>[\s\S]*?<\/\1>/gi," ").replace(/<[^>]*>/g," ").replace(/&nbsp;|&#160;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim();
+ const index=roots[Math.floor(Date.now()/28800000)%roots.length];
+ let doc;
+ try{
+  const html=await get(index);
+  const links=[...new Set([...html.matchAll(/href=["']([^"'#]+)["']/gi)].map(m=>{try{return new URL(m[1],index).href}catch{return ""}}))].filter(u=>officialDoc(u)&&u!==index&&!used.has(normalize(u))&&(/git-scm\.com\/docs\/git-[a-z0-9-]+(?:\.html)?$/.test(u)||/docs\.python\.org\/3\/(?:library|tutorial)\/[a-z0-9_]+\.html$/.test(u))&&!/(?:ssl|crypto|security|password|secrets|subprocess|socket|pickle|marshal|webbrowser|os\.html)/i.test(u));
+  const offset=Math.floor(Date.now()/28800000)%Math.max(1,links.length);
+  for(const url of [...links.slice(offset),...links.slice(0,offset)].slice(0,4)){
+   try{
+    const page=await get(url),heading=page.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i);
+    const body=page.match(/<(?:main|article)\b[^>]*>([\s\S]*?)<\/(?:main|article)>/i);
+    const title=strip(heading?.[1]||""),evidence=strip(body?.[1]||page).slice(0,3200);
+    if(title.length>2&&evidence.length>=300){doc={title,url,publisher:new URL(url).hostname+" official documentation",date:new Date().toISOString().slice(0,10)+" (retrieved)",text:evidence,primary:true};break;}
+   }catch{}
+  }
+  if(!doc)return {prepared:false,reason:"No unused official documentation found"};
+  const a=await generate(env,{evergreen:true,sources:[doc]},date);
+  return {prepared:true,title:a.title,date};
+ }catch(e){return {prepared:false,reason:String(e.message).slice(0,250)};}
+}
+
 async function runSlot(env,input={},date=slot()){
  const list=await getIndex(env);const prior=list.find(x=>x.draftDate===date);
  if(prior)return {published:false,alreadyPublished:true,url:BASE+articlePath(prior),date};
@@ -231,8 +267,17 @@ async function llms(request,env,full){
 export default {async scheduled(controller,env){
  const date=slot(new Date(controller.scheduledTime));
  if(date!==slot())return; // Never burst-publish a missed historical slot.
- const result=await runSlot(env,{},date);
+ let result;
+ try{result=await runSlot(env,{},date);}catch(e){
+  if(!String(e.message).startsWith("Reserve depleted"))throw e;
+  await prepareDirect(env,date);result=await runSlot(env,{},date);
+ }
  console.log(JSON.stringify({event:"scheduled-publication",...result}));
+ // At the second retry, prepare next slot independently if GitHub is unavailable.
+ if(controller.cron==="45 3,11,19 * * *"){
+  const next=slot(new Date(controller.scheduledTime+8*3600000));
+  console.log(JSON.stringify({event:"direct-evergreen-preparation",...await prepareDirect(env,next)}));
+ }
  },async fetch(request,env){
  const url=new URL(request.url),p=url.pathname;
  if(p==="/llms.txt"||p==="/llms-full.txt")return llms(request,env,p==="/llms-full.txt");
@@ -282,4 +327,4 @@ export default {async scheduled(controller,env){
  const m=p.match(/^\/blogs\/articles\/([a-z0-9-]+)\/$/);if(m){const result=await env.BLOG.get("article:"+m[1],{type:"json"});if(result?.status==="published")return article(result)}
  return frame("Not found | Tanishq Singh Insights","This page is unavailable.","",'<h1>Page not found</h1><p><a href="/blogs/">Return to insights</a></p>',"",404);
  }};
-export { validateArticle, cleanSources, slugify, listing, article, feed, sitemap, slot, runSlot, autoStatus, reserveArticle, RESERVE };
+export { validateArticle, cleanSources, slugify, listing, article, feed, sitemap, slot, runSlot, autoStatus, reserveArticle, RESERVE, prepareDirect };
