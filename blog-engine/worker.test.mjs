@@ -166,3 +166,16 @@ test("official data analysis validates length, source provenance, actual paired 
  const failed=await replenishData(env,async()=>{throw Error("network down")});
  assert.equal(failed.prepared,false);assert.equal((await replenishCase(env)).prepared,true);
 });
+
+import {parseGeneratedPart} from "./worker.mjs";
+test("news citation repair retries once, preserves explicit provenance, and rejects unsupported output",async()=>{
+ const sentence="The source describes a documented example with enough text to satisfy the minimum paragraph length.";
+ const sources=[{id:"S1",text:sentence},{id:"S2",text:sentence}];
+ let calls=0;
+ const goodEnv={AI:{run:async()=>({response:++calls===1?"## Heading\n"+sentence:"## Heading\n"+sentence+" [S1,S2]"})}};
+ const sections=await parseGeneratedPart(goodEnv,"prompt","model",sources,false);
+ assert.equal(calls,2);assert.deepEqual(sections[0].paragraphs[0].sources,["S1","S2"]);
+ let badCalls=0;const badEnv={AI:{run:async()=>{badCalls++;return {response:"## Heading\n"+sentence}}}};
+ await assert.rejects(()=>parseGeneratedPart(badEnv,"prompt","model",sources,false),/Missing per-paragraph citations/);
+ assert.equal(badCalls,2);
+});

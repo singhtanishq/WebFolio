@@ -164,6 +164,17 @@ function parsePart(txt,sourceIds,official=false){
  });if(!usable.length)throw Error("Malformed long-form section");
  return usable;
 }
+async function parseGeneratedPart(env,prompt,model,sources,evergreen,maxTokens=1800){
+ const ids=sources.map(s=>s.id),draft=await modelText(env,prompt,model,maxTokens);
+ try{return parsePart(draft,ids,evergreen);}
+ catch(error){
+  if(evergreen)throw error;
+  // A single format/citation repair is bounded. A paragraph lacking documentary
+  // support must be removed, not assigned a citation by default.
+  const repair=await modelText(env,"Reformat this draft into sections beginning ## and single-line paragraphs. Preserve only claims supported by the supplied evidence. Each paragraph must end in an explicit bracketed citation such as [S1] or [S1,S2]. Verify the citation against the evidence; omit any paragraph you cannot support. Never invent a source or cite unsupported material. Return only the repaired sections. Error: "+error.message+" Draft: "+draft+" Evidence: "+JSON.stringify(sources).slice(0,24000),SMALL,maxTokens);
+  return parsePart(repair,ids,false);
+ }
+}
 async function generate(env,input){
  const evergreen=input.evergreen===true,sources=cleanSources(input.sources,evergreen);
  if(evergreen?sources.some(s=>!s.primary||!officialDoc(s.url)):(!sources.some(s=>s.primary)||!sources.some(s=>!s.primary)||new Set(sources.map(s=>new URL(s.url).hostname)).size<2))throw Error("Evidence provenance rejected");
@@ -182,7 +193,7 @@ async function generate(env,input){
  let sections=[];
  for(let i=0;i<angles.length;i++){
   const prompt=instruction+"Topic: "+topic+". Part "+(i+1)+" of 4. Focus: "+angles[i]+" Write 500–600 words in 2 or 3 sections. Output only plain text: each heading starts ##, each paragraph on a single line, separated by blank lines. Each paragraph ends with citation IDs. Do not include title, intro, conclusion outside headings. Do not write another introduction. Avoid these prior headings and previously covered points: "+sections.map(s=>s.heading+": "+s.paragraphs[0]?.text.slice(0,200)).join("; ")+". Evidence: "+writingEvidence;
-  const part=parsePart(await modelText(env,prompt,model,1800),sources.map(s=>s.id),evergreen);sections.push(...part);
+  const part=await parseGeneratedPart(env,prompt,model,sources,evergreen);sections.push(...part);
  }
  const raw=await modelText(env,"Return exactly three lines, no labels: descriptive engaging factual title (45–100 characters); factual summary (80–200 characters); one category from "+categories.join(", ")+". Topic: "+title+". Evidence: "+evidence.slice(0,16000),model,180);
  const lines=raw.split(/\n+/).map(s=>s.trim().replace(/^\*\*|\*\*$/g,"").replace(/^(?:title|summary|description|category):\s*/i,"")).filter(Boolean);
@@ -605,4 +616,4 @@ export default {async scheduled(controller,env){
  const m=p.match(/^\/blogs\/articles\/([a-z0-9-]+)\/$/);if(m){const result=await readRecord(env,m[1]);if(result?.status==="published")return article(result)}
  return frame("Not found | Tanishq Singh Insights","This page is unavailable.","",'<h1>Page not found</h1><p><a href="/blogs/">Return to insights</a></p>',"",404);
  }};
-export {dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};
+export {parseGeneratedPart,dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};
