@@ -116,7 +116,7 @@ function cleanSources(raw, evergreen=false){
  if(!url||seen.has(url)||text.length<500||!title||!publisher||!validDate(date.slice(0,10)))throw Error("Invalid evidence source");seen.add(url);return {id:"S"+(i+1),url,title,publisher,date,text,primary:s.primary===true};});
 }
 function validateArticle(a,sources,evergreen=false){
- if(!a||typeof a.title!=="string"||a.title.length<35||a.title.length>110||typeof a.description!=="string"||a.description.length<60||a.description.length>240||!categories.includes(a.category)||!Array.isArray(a.sections)||a.sections.length<3||a.sections.length>15)throw Error("Invalid draft structure");
+ if(!a||typeof a.title!=="string"||a.title.length<35||a.title.length>110||typeof a.description!=="string"||a.description.length<60||a.description.length>240||!categories.includes(a.category)||!Array.isArray(a.sections)||a.sections.length<3||a.sections.length>15)throw Error("Invalid draft structure: title="+(a?.title?.length??0)+", description="+(a?.description?.length??0)+", sections="+(a?.sections?.length??0));
  const cited=new Set(), paras=new Set();let words=0;
  const checkIds=ids=>{if(!Array.isArray(ids)||!ids.length||ids.some(id=>!sources.some(s=>s.id===id)))throw Error("Invalid citations");ids.forEach(id=>cited.add(id));};
  checkIds(a.intro_sources);
@@ -170,7 +170,7 @@ async function generate(env,input){
  const evidence=JSON.stringify(sources);
  const instruction="Write original, accurate, useful long-form prose, based only on relevant source facts; clearly label illustrative examples and interpretations. No copied prose, unsupported claims, quotes, invented commands, high-stakes advice, filler or repetition. Each paragraph must end in its supporting IDs, e.g. [S1] or [S1,S2]. ";
  const title=evergreen?"A practical guide to "+topic.replace(/¶/g,"").slice(0,82):topic.slice(0,100);
- const model=state.attemptsRemaining<=3||state.ready<3?MODEL:SMALL;
+ const model=(state.ready<3&&state.attemptsRemaining>=10)||state.attemptsRemaining===3?MODEL:SMALL;
  const angles=evergreen?["Concepts, purpose, prerequisites, and how the feature works. Do not cover the workflow or troubleshooting yet.","A practical walkthrough, examples and steps supported by the documentation. Do not repeat conceptual explanations.","Specific configuration options, practical alternatives and their tradeoffs, supported by documentation. Avoid repeating setup.","Common mistakes, limitations, interpretation of results, troubleshooting and a practical checklist. Do not repeat earlier sections."]:["What happened, documented context, and the primary evidence.","What independent sources corroborate and how the event fits the documented context.","Implications and concrete examples that are supported by evidence.","What the evidence does and does not establish, uncertainty and what readers should watch next."];
  let sections=[];
  for(let i=0;i<angles.length;i++){
@@ -179,7 +179,13 @@ async function generate(env,input){
  }
  const raw=await modelText(env,"Return exactly three lines, no labels: descriptive engaging factual title (45–100 characters); factual summary (80–200 characters); one category from "+categories.join(", ")+". Topic: "+title+". Evidence: "+evidence.slice(0,16000),model,180);
  const lines=raw.split(/\n+/).map(s=>s.trim().replace(/^\*\*|\*\*$/g,"").replace(/^(?:title|summary|description|category):\s*/i,"")).filter(Boolean);
- const a=validateArticle({title:lines[0],description:lines[1],category:categories.includes(lines[2])?lines[2]: "AI & Technology",intro_sources:sources.map(s=>s.id),sections},sources,evergreen);
+ const goodTitle=lines[0]?.length>=35&&lines[0].length<=110?lines[0]:(title.length>=35?title:"A practical explanation of "+title).slice(0,110);
+ const goodDescription=lines[1]?.length>=60&&lines[1].length<=240?lines[1]:("Explore "+topic+" through documented concepts, practical examples, limitations and guidance grounded in the official source material.").slice(0,230);
+ const words=()=>sections.flatMap(s=>s.paragraphs).reduce((n,p)=>n+countWords(p.text),0);
+ if(words()<1500){const more=await modelText(env,instruction+"Topic: "+topic+". Add 350–550 new words as two sections, each heading begins ##. Focus on documented practical scenarios and limitations not covered previously. Previous headings: "+sections.map(s=>s.heading).join("; ")+". Evidence: "+evidence,model,1400);sections.push(...parsePart(more,sources.map(s=>s.id),evergreen));}
+ while(words()>2500&&sections.length>3){const last=sections[sections.length-1];if(last.paragraphs.length>1)last.paragraphs.pop();else sections.pop();}
+ while(sections.length>15){const last=sections.pop();const prev=sections[sections.length-1];if(prev.paragraphs.length+last.paragraphs.length<=8)prev.paragraphs.push(...last.paragraphs);}
+ const a=validateArticle({title:goodTitle,description:goodDescription,category:categories.includes(lines[2])?lines[2]:"AI & Technology",intro_sources:sources.map(s=>s.id),sections},sources,evergreen);
  // A separate factual review must approve; no bypass when AI or evidence fails.
  const review=await modelText(env,"Check draft against evidence for factual grounding, unsupported claims, unsafe advice, excessive copying or repeated material. Respond PASS only if acceptable, otherwise FAIL and reason. Draft: "+JSON.stringify({...a,sources:undefined})+" Evidence: "+evidence,model,200);
  if(!/^PASS\b/i.test(review))throw Error("Editorial review rejected: "+review.slice(0,160));
