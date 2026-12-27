@@ -1,0 +1,67 @@
+# Tanishq Singh — detailed site context
+
+> Personal portfolio, professional experience, software projects, technical services, public research and source-backed insights. The linked canonical pages are the authoritative source for current details.
+
+## Professional profile
+
+Tanishq Singh is a software developer and Growth Engineer with professional software development experience since June 2024. His work spans responsive web applications, UI/UX, search visibility (SEO, AEO and GEO), cloud infrastructure and security, and AI agent security research.
+
+- [Professional overview](https://tanishqsingh.in/)
+- [Biography, skills and resume](https://tanishqsingh.in/about.html)
+- [Professional experience and qualifications](https://tanishqsingh.in/experience.html)
+
+### Employment
+
+- Elantis — Growth Engineer, October 2026–present; full-time, remote (San Jose, USA). Web development, UI/UX, performance and deployments; SEO/AEO/GEO and analytics; cloud infrastructure across AWS, GCP and Azure; AI agent security initiatives.
+- FireShark Technologies — Software Developer, October 2025–October 2026; full-time, remote (Pune, Maharashtra, India).
+- HexaFusion Technologies — Software Developer, June 2024–September 2025; full-time.
+- Additional internships, virtual experience, certifications and achievements are listed on the experience page.
+
+### Education and credentials
+
+- Bachelor of Technology in Electronics and Communication Engineering, Indian Institute of Information Technology Manipur (IIIT Manipur); silver medalist, batch of 2025.
+- Research internship at IIT (BHU).
+- Build with Codex, GeeksforGeeks, November 2026: [certificate](https://media.geeksforgeeks.org/auth-certificates/1795458600/b02680832b77fcb8eff1b724039a106a.png).
+- See the [experience page](https://tanishqsingh.in/experience.html) for the full academic and certification record.
+
+## Software projects
+
+[Projects and published research](https://tanishqsingh.in/projects.html) includes featured projects Urban Engage (e-governance), Sabai Craft (e-commerce), and Shelf Space (book shop management), along with open-source contributions, research publications and the following additional repositories:
+
+- [AuronAI](https://github.com/singhtanishq/AuronAI): Local AI chat assistant.
+- [EventraOS](https://github.com/singhtanishq/EventraOS): Travel and event booking platform.
+- [FusionBanking](https://github.com/singhtanishq/FusionBanking): Digital banking demo.
+- [LumaSearch](https://github.com/singhtanishq/LumaSearch): Self-hosted search engine.
+- [ZyncroERP](https://github.com/singhtanishq/ZyncroERP): Education management ERP.
+- [AgentOS](https://github.com/singhtanishq/AgentOS): AI agent control plane.
+- [DataAtlas](https://github.com/singhtanishq/DataAtlas): Data intelligence and observability.
+- [Veylo](https://github.com/singhtanishq/Veylo): Real-time communication platform.
+- [ChatWrapped](https://github.com/singhtanishq/ChatWrapped): Private conversation analytics.
+- [BiteOrbit](https://github.com/singhtanishq/BiteOrbit): Food ordering demo platform.
+- [PromptShield](https://github.com/singhtanishq/PromptShield): Private AI prompt sanitizer.
+- [BugSnap](https://github.com/singhtanishq/BugSnap): Visual bug reporting studio.
+
+Coding profiles: [GitHub](https://github.com/singhtanishq), [GitLab](https://gitlab.com/singhtanishq/). The about page also links to LeetCode.
+
+## Services
+
+[Services and pricing](https://tanishqsingh.in/services.html) covers web application development, performance optimization, security and compliance, technical consultation, team mentoring, code review, technical writing, training and workshops. Consult the canonical page for current availability and pricing.
+
+[Contact Tanishq Singh](https://tanishqsingh.in/contact.html) for professional enquiries.
+
+## Shadow AI Detection Assessment
+
+The [Shadow AI Detection Assessment](https://tanishqsingh.in/shadow-ai-assessment/) is a free self-guided, 12-question, 24-point assessment of reported enterprise controls across AI agent discovery, identity and access, runtime controls, data protection, and governance.
+
+It uses user-provided answers only. It does not constitute a penetration test, technical security audit, or independent validation of an organization's environment.
+
+## Source-backed insights
+
+[Tanishq Singh Insights](https://tanishqsingh.in/blogs/) publishes explainers about current developments in India and worldwide. Articles include publication dates and linked sources. Refer to the [editorial policy](https://tanishqsingh.in/blogs/editorial/) for methodology and limitations. Consult the original sources and canonical article for the latest information and corrections.
+
+- [Complete published article sitemap](https://tanishqsingh.in/blogs/sitemap.xml)
+- [Recent article RSS feed](https://tanishqsingh.in/blogs/feed.xml)
+- [Main sitemap index](https://tanishqsingh.in/sitemap.xml)
+- [Concise site guide](https://tanishqsingh.in/llms.txt)
+
+The live version of this file includes the latest ten published article texts and source links when available. Older articles remain accessible through the complete blog sitemap.

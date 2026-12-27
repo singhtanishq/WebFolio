@@ -48,3 +48,26 @@ test("full navigation has direct page links and responsive blog controls",async(
  }
  assert.match(html,/class="blog-search-icon"/);assert.match(html,/class="blog-search-label">Search/);assert.match(html,/class="blog-toolbar blog-categories"/);assert.match(html,/overflow-x:auto/);
 });
+
+
+test("AI-readable documents and sitemap reflect the live published index",async()=>{
+ const a={slug:"first-story",title:"First story",description:"A sourced summary",category:"AI & Technology",published:"2026-12-27T01:45:00Z",status:"published",intro_sources:["S1"],sections:[{heading:"Details",paragraphs:[{text:"Published evidence paragraph",sources:["S1"]}]}],sources:[{id:"S1",title:"Source article",publisher:"Example",url:"https://example.org/evidence",date:"2026-12-27",text:"PRIVATE SOURCE EXTRACT"}]};
+ const lookup=new Map([["published-index",[a]],["article:"+a.slug,a],["draft:private",{title:"PRIVATE DRAFT"}]]);
+ const env={BLOG:{get:async k=>lookup.get(k)||null}};
+ const req=path=>new Request("https://tanishqsingh.in"+path);
+ const compact=await worker.fetch(req("/llms.txt"),env);
+ assert.equal(compact.status,200);assert.match(compact.headers.get("content-type"),/^text\/plain/);
+ const c=await compact.text();assert.match(c,/\/blogs\/articles\/first-story\//);assert.match(c,/Shadow AI Detection Assessment/);assert.doesNotMatch(c,/Published evidence paragraph/);
+ const detail=await (await worker.fetch(req("/llms-full.txt"),env)).text();
+ assert.match(detail,/Published evidence paragraph/);assert.match(detail,/https:\/\/example.org\/evidence/);assert.doesNotMatch(detail,/PRIVATE SOURCE EXTRACT|PRIVATE DRAFT/);
+ const b={...a,slug:"second-story",title:"Second story"};lookup.set("published-index",[b,a]);lookup.set("article:"+b.slug,b);
+ for(const path of ["/llms.txt","/llms-full.txt","/blogs/sitemap.xml"]){
+  const body=await (await worker.fetch(req(path),env)).text();assert.match(body,/\/blogs\/articles\/second-story\//);assert.match(body,/\/blogs\/articles\/first-story\//);
+ }
+ assert.equal(await (await worker.fetch(new Request("https://tanishqsingh.in/llms-full.txt",{method:"HEAD"}),env)).text(),"");
+ assert.equal((await worker.fetch(new Request("https://tanishqsingh.in/llms.txt",{method:"POST"}),env)).status,405);
+ const many=Array.from({length:35},(_,i)=>({...a,slug:"story-"+i,title:"Story "+i}));
+ lookup.set("published-index",many);for(const x of many)lookup.set("article:"+x.slug,x);
+ const limited=await (await worker.fetch(req("/llms-full.txt"),env)).text();assert.equal((limited.match(/Published evidence paragraph/g)||[]).length,10);assert.match(limited,/\/blogs\/articles\/story-29\//);assert.doesNotMatch(limited,/\/blogs\/articles\/story-30\//);
+ const sitemap=await (await worker.fetch(req("/blogs/sitemap.xml"),env)).text();assert.match(sitemap,/\/blogs\/articles\/story-34\//);
+});

@@ -1,16 +1,27 @@
 # Tanishq Singh
 
-> Tanishq Singh is a software developer and the publisher of a public security research and assessment resource focused on Shadow AI detection, enterprise AI agents, and AI agent security.
+> Personal website of Tanishq Singh, software developer and Growth Engineer, featuring professional experience, projects, technical services, source-backed insights, and a free Shadow AI assessment.
 
-This site contains a free, self-guided Shadow AI Detection Assessment for understanding reported enterprise control coverage across AI agent discovery, identity and access, runtime controls, data protection, and governance.
+## Main pages
 
-The assessment is based only on user-provided responses. It is a screening tool and does not constitute a penetration test, technical security audit, or independent validation of an organization's environment.
+- [Home](https://tanishqsingh.in/): Professional overview.
+- [About](https://tanishqsingh.in/about.html): Background, skills, coding profiles and resume.
+- [Experience](https://tanishqsingh.in/experience.html): Employment, education, certifications and achievements.
+- [Projects](https://tanishqsingh.in/projects.html): Featured and additional software projects, research publications and open-source contributions.
+- [Services](https://tanishqsingh.in/services.html): Development, performance, security and technical consultancy.
+- [Contact](https://tanishqsingh.in/contact.html): Official contact page.
 
-## Assessment
+## Research and insights
 
-- [Shadow AI Detection Assessment](https://tanishqsingh.in/shadow-ai-assessment/): A 12-question, 24-point self-assessment covering discovery, identity and access, runtime controls, data protection, and governance for enterprise AI agents.
-- [Assessment sitemap](https://tanishqsingh.in/seo/sitemap-pages.xml): Canonical page index for the site, including the Shadow AI Detection Assessment.
+- [Insights](https://tanishqsingh.in/blogs/): Source-backed explainers about news, technology and other developments.
+- [Editorial policy](https://tanishqsingh.in/blogs/editorial/): Editorial process, sourcing and limitations.
+- [Blog sitemap](https://tanishqsingh.in/blogs/sitemap.xml): Canonical URLs of all published articles.
+- [RSS feed](https://tanishqsingh.in/blogs/feed.xml): Recent published insights.
+- [Shadow AI Detection Assessment](https://tanishqsingh.in/shadow-ai-assessment/): Free, self-guided 12-question, 24-point screening tool for enterprise AI agent controls; not an audit, penetration test or independent validation.
 
-## Website
+## Additional resources
 
-- [Tanishq Singh](https://tanishqsingh.in/): Personal website and professional background.
+- [Detailed site context](https://tanishqsingh.in/llms-full.txt): Expanded profile, projects, assessment and recent published article texts.
+- [Site sitemap](https://tanishqsingh.in/sitemap.xml): Sitemap index for all canonical site pages and articles.
+- [GitHub](https://github.com/singhtanishq): Public software repositories.
+- [GitLab](https://gitlab.com/singhtanishq/): Public coding profile.
