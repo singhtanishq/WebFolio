@@ -1,23 +1,13 @@
-name: Daily Insights — research, draft & publish
+name: Daily Insights — rolling long-form inventory
 on:
   schedule:
-    - cron: '20 * * * *' # Hourly preparation; Cloudflare publishes at 07:15/15:15/23:15 IST
+    - cron: '20 * * * *'
   push:
     branches: [main]
     paths:
       - 'blog-engine/**'
       - '.github/workflows/daily-blog.yml'
   workflow_dispatch:
-    inputs:
-      action:
-        description: 'Prepare the next slot, publish current slot, or review drafts'
-        type: choice
-        options: [prepare, auto, generate, review, publish]
-        default: prepare
-      draft_date:
-        description: 'Draft slot YYYY-MM-DDT07/15/23 or legacy YYYY-MM-DD (required for review or publish)'
-        type: string
-        required: false
 permissions:
   contents: read
   id-token: write
@@ -27,27 +17,16 @@ concurrency:
 jobs:
   daily:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@v4
         with:
-          fetch-depth: 2
+          node-version: '24'
       - name: Validate code
         run: |
           python3 -m py_compile blog-engine/daily.py
           node --check blog-engine/worker.mjs
           node --test blog-engine/worker.test.mjs
-      - name: Research, draft, or publish
-        env:
-          MODE: ${{ inputs.action || 'prepare' }}
-          DRAFT_DATE: ${{ inputs.draft_date || '' }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && git diff-tree --no-commit-id --name-only -r HEAD | grep -Fxq blog-engine/editorial-approval.json; then
-            python3 blog-engine/daily.py approved-release
-          elif [ "$GITHUB_EVENT_NAME" = "push" ] && git diff-tree --no-commit-id --name-only -r HEAD | grep -Fxq blog-engine/run-now.json; then
-            python3 blog-engine/daily.py auto
-          elif [ "$GITHUB_EVENT_NAME" != "push" ]; then
-            python3 blog-engine/daily.py "$MODE" "$DRAFT_DATE"
-          else
-            echo "Code validated; Cloudflare owns scheduled publication; this workflow prepares upcoming slots."
-          fi
+      - name: Replenish and recover missed slots
+        run: python3 blog-engine/daily.py

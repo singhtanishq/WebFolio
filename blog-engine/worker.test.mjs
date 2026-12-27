@@ -11,7 +11,7 @@ test("blog landing, sitemap, auth and routing",async()=>{
  assert.equal((await worker.fetch(new Request("https://tanishqsingh.in/blogs"),env)).status,301);
 });
 test("source and claim validation",()=>{
- const s=cleanSources([{url:"https://a.example/1",title:"First source",date:"2026-12-26",publisher:"A",text:"Evidence ".repeat(20),primary:true},{url:"https://b.example/2",title:"Second source",date:"2026-12-26",publisher:"B",text:"Evidence ".repeat(20)}]);
+ const s=cleanSources([{url:"https://a.example/1",title:"First source",date:"2026-12-26",publisher:"A",text:"Evidence ".repeat(70),primary:true},{url:"https://b.example/2",title:"Second source",date:"2026-12-26",publisher:"B",text:"Evidence ".repeat(70)}]);
  assert.equal(s.length,2);assert.throws(()=>cleanSources([{url:"javascript:alert(1)"}]));
  assert.throws(()=>validateArticle({title:"Invalid"},s));assert.equal(slugify("Hello, WORLD!"),"hello-world");
 });
@@ -72,32 +72,28 @@ test("AI-readable documents and sitemap reflect the live published index",async(
  const sitemap=await (await worker.fetch(req("/blogs/sitemap.xml"),env)).text();assert.match(sitemap,/\/blogs\/articles\/story-34\//);
 });
 
-test("reserve publishing is AI-independent, idempotent, and feeds discovery files",async()=>{
- const {runSlot,autoStatus,RESERVE,slot}=await import("./worker.mjs");
- const kv=new Map();const env={BLOG:{get:async k=>kv.get(k)||null,put:async(k,v)=>kv.set(k,k.startsWith("attempt:")?v:JSON.parse(v))},AI:{run:async()=>{throw Error("AI down")}}};
- const first=await runSlot(env,{},"2026-12-27T07");
- assert.equal(first.published,true);assert.equal(first.kind,"reserve");
- const second=await runSlot(env,{},"2026-12-27T07");assert.equal(second.alreadyPublished,true);
- assert.equal(kv.get("published-index").length,1);
- const next=await runSlot(env,{},"2026-12-27T15");assert.equal(next.published,true);assert.notEqual(next.url,first.url);
- assert.equal((await autoStatus(env,"2026-12-27T15")).reserveRemaining,RESERVE.length-2);
- for(const path of ["/blogs/sitemap.xml","/blogs/feed.xml","/llms.txt","/llms-full.txt"]){const body=await (await worker.fetch(new Request("https://tanishqsingh.in"+path),env)).text();assert.ok(body.includes(first.url));assert.ok(body.includes(next.url));}
+import {DatabaseSync} from "node:sqlite";
+import {readFileSync} from "node:fs";
+import {runSlot,pack,unpack,parsePart,status} from "./worker.mjs";
+test("rolling inventory rejects short posts, preserves 1500–2500-word bounds, and publishes each slot once",async()=>{
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)})}}}}};
+ const env={ARCHIVE};
+ const source={id:"S1",url:"https://docs.python.org/3/library/venv.html",title:"venv",publisher:"Python",date:"2026-12-27"};
+ const draft={title:"How to work with isolated Python virtual environments",description:"An original practical introduction to Python environments and dependencies.",category:"AI & Technology",intro_sources:["S1"],sections:Array.from({length:3},(_,i)=>({heading:"Section "+i,paragraphs:Array.from({length:3},(_,j)=>({text:Array.from({length:180},(_,k)=>"word"+i+j+k).join(" "),sources:["S1"]}))}))};
+ const a=validateArticle(draft,[source],true);assert.equal(a.words,1620);assert.throws(()=>validateArticle({...draft,sections:draft.sections.slice(0,2)},[source],true));
+ assert.throws(()=>validateArticle({...draft,sections:[...draft.sections,...draft.sections]},[source],true));
+ assert.deepEqual(await unpack(await pack(a)),a);
+ assert.equal(parsePart("## Heading\nA supported sentence. [S1]",["S1"])[0].paragraphs[0].text,"A supported sentence.");
+ assert.throws(()=>parsePart("## Heading\nNo citations",["S1"]));
+ const now=new Date().toISOString();
+ for(let i=0;i<22;i++)db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?)").run("article-"+i,"Title "+i,a.description,a.category,"evergreen",now,i===0?100:a.words,JSON.stringify([source.url]),"topic-"+i,await pack({...a,slug:"article-"+i,title:"Title "+i}));
+ assert.equal((await status(env)).ready,21);
+ const first=await runSlot(env,"2026-12-28T07");assert.equal(first.words,1620);
+ assert.equal((await runSlot(env,"2026-12-28T07")).alreadyPublished,true);
+ const second=await runSlot(env,"2026-12-28T15");assert.notEqual(first.url,second.url);
+ assert.equal((await status(env)).ready,19);
+ for(const path of ["/blogs/","/blogs/sitemap.xml","/blogs/feed.xml","/llms.txt","/llms-full.txt"]){const contents=await (await worker.fetch(new Request("https://tanishqsingh.in"+path),env)).text();assert.ok(contents.includes("article-1"));assert.ok(contents.includes("article-2"));}
  assert.equal((await worker.fetch(new Request(first.url),env)).status,200);
- for(const row of RESERVE){assert.match(row[2],/^https:\/\//);assert.ok(row[5].length>80&&row[7].length>80);}
-});
-
-test("Cloudflare-only preparation respects an already consumed slot",async()=>{
- const {prepareDirect}=await import("./worker.mjs");
- const env={BLOG:{get:async k=>k.startsWith("attempt:")?"1":null}};
- const result=await prepareDirect(env,"2026-12-28T07",async()=>{throw Error("Must not fetch")});
- assert.equal(result.prepared,false);assert.match(result.reason,/Already/);
-});
-
-test("direct official-documentation preparation works without GitHub",async()=>{
- const {prepareDirect}=await import("./worker.mjs");
- const kv=new Map();const env={BLOG:{get:async k=>kv.get(k)||null,put:async(k,v)=>kv.set(k,k.startsWith("attempt:")?v:JSON.parse(v))},
- AI:{run:async(_model,options)=>options.max_tokens===300?{response:{pass:true,reason:"Supported"}}:{response:{title:"A Practical Explanation of a Documented Command for Beginners",description:"This test tutorial demonstrates the expected shape of a source-backed evergreen draft.",category:"AI & Technology",intro_sources:["S1"],sections:[{heading:"Step one",paragraphs:[{text:"A test paragraph establishes the structure of the article for this mock documentation. ".repeat(5),sources:["S1"]}]},{heading:"Step two",paragraphs:[{text:"A second mock paragraph supplies enough words for the validation logic and checks the structure. ".repeat(5),sources:["S1"]}]}]}}}};
- const mock=async url=>({ok:true,url,headers:new Headers(),text:async()=>url.endsWith("/docs")||url.endsWith("index.html")?'<a href="https://git-scm.com/docs/git-check-ignore">Git command</a>':'<main><h1>Git check-ignore</h1>'+('Mock documentation evidence. '.repeat(50))+'</main>'});
- const result=await prepareDirect(env,"2026-12-28T07",mock);
- assert.equal(result.prepared,true);assert.ok(kv.has("draft:2026-12-28T07"));
+ assert.equal((await worker.fetch(new Request("https://tanishqsingh.in/blogs/articles/article-0/"),env)).status,404);
 });

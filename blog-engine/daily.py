@@ -169,7 +169,7 @@ def api(action, payload):
     req=urllib.request.Request(url,headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
     with urllib.request.urlopen(req,timeout=25) as r: jwt=json.load(r)["value"]
     req=urllib.request.Request(BASE+action,data=json.dumps(payload).encode(),headers={"Authorization":"Bearer "+jwt,"Content-Type":"application/json","User-Agent":"WebFolioInsights/1.0"},method="POST")
-    with urllib.request.urlopen(req,timeout=150) as r:return json.load(r)
+    with urllib.request.urlopen(req,timeout=300) as r:return json.load(r)
 def summary(text):
     print(text)
     if os.getenv("GITHUB_STEP_SUMMARY"):
@@ -189,6 +189,14 @@ DOC_INDEXES = [
     ("Git", "https://git-scm.com/docs", "git-scm.com", "/docs/git-"),
     ("Python", "https://docs.python.org/3/library/index.html", "docs.python.org", "/3/library/"),
     ("Python tutorials", "https://docs.python.org/3/tutorial/index.html", "docs.python.org", "/3/tutorial/"),
+    ("MDN", "https://developer.mozilla.org/en-US/docs/Web", "developer.mozilla.org", "/en-US/docs/Web/"),
+    ("Go", "https://go.dev/doc/", "go.dev", "/doc/"),
+    ("Node.js", "https://nodejs.org/api/", "nodejs.org", "/api/"),
+    ("PostgreSQL", "https://www.postgresql.org/docs/current/index.html", "www.postgresql.org", "/docs/current/"),
+    ("Rust", "https://doc.rust-lang.org/book/", "doc.rust-lang.org", "/book/"),
+    ("Docker", "https://docs.docker.com/", "docs.docker.com", "/"),
+    ("Cloudflare", "https://developers.cloudflare.com/workers/", "developers.cloudflare.com", "/workers/"),
+    ("GitHub", "https://docs.github.com/en", "docs.github.com", "/en/"),
 ]
 class Links(HTMLParser):
     def __init__(self):
@@ -222,9 +230,9 @@ def choose_evergreen(used, recent=()):
     # Rotate selection between slots, so dormant or inaccessible pages do not dominate.
     options.sort()
     if options:
-        offset=int(NOW.timestamp()//28800)%len(options)
+        offset=int(NOW.timestamp()//3600)%len(options)
         options=options[offset:]+options[:offset]
-    for url,publisher in options[:12]:
+    for url,publisher in options[:20]:
         try:
             raw,final=fetch(url,timeout=10)
             if domain(final)!=domain(url):continue
@@ -234,9 +242,9 @@ def choose_evergreen(used, recent=()):
             title=plain(h.group(1))
             body=re.search(r"<(?:article|main)\\b[^>]*>(.*?)</(?:article|main)>",page,re.S|re.I)
             evidence=plain(body.group(1) if body else page)
-            if len(evidence)<300 or len(title)<3 or BLOCK.search(title):continue
+            if len(evidence)<1800 or len(title)<3 or BLOCK.search(title):continue
             if final.removesuffix(".html").rstrip("/") in used:continue
-            return [dict(title=title[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat()+" (retrieved)",text=evidence[:3200],primary=True)]
+            return [dict(title=title[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)]
         except Exception:continue
     return []
 def retry_api(action,payload):
@@ -247,66 +255,26 @@ def retry_api(action,payload):
         except (urllib.error.URLError,TimeoutError):
             if i==2:raise
         time.sleep(5*(i+1))
-def automate(prepare=True):
-    state=retry_api("status",{"next":prepare})
-    if state.get("published") or (prepare and (state.get("prepared") or state.get("attempted"))):
-        summary("# Slot already handled\n"+json.dumps({k:v for k,v in state.items() if k!="usedURLs"},indent=2));return
-    if state.get("attempted"):
-        evidence=[];evergreen=False
-    elif not prepare:
-        # A deliberate immediate smoke run exercises the reserve publication path.
-        evidence=[];evergreen=False
-    else:
-        try:evidence=choose(retry_api("recent",{}))
-        except Exception as e:
-            print(f"News discovery unavailable: {type(e).__name__}",file=sys.stderr);evidence=[]
-        evergreen=not bool(evidence)
-        if evergreen:evidence=choose_evergreen(state.get("usedURLs",[]))
-    if prepare and not evidence:
-        summary("# No usable evidence yet; scheduled Worker will publish a reserve if necessary.");return
+def automate():
+    # Publication and generation are independent; stale news never enters a future slot.
+    summary("# Recovery\n"+json.dumps(retry_api("recover",{}),indent=2))
+    state=retry_api("status",{})
+    summary(f"Ready: {state['ready']} / {state['target']}; daily attempts remaining: {state['attemptsRemaining']}")
+    if state["ready"]>=state["target"] or state["attemptsRemaining"]<=0:return
+    evidence=[]
+    if NOW.hour in (3,11,19):
+        try:evidence=choose(state["recent"])
+        except Exception as e:print(f"News discovery failure: {type(e).__name__}")
+    evergreen=not bool(evidence)
+    if evergreen:evidence=choose_evergreen(state["usedURLs"])
+    if not evidence:
+        summary("::warning::No suitable source packet; independent cron and later runs retry.");return
     try:
-        result=retry_api("prepare" if prepare else "auto",{"sources":evidence,"evergreen":evergreen,"date":state["date"]})
-        summary("# Automation result\n"+json.dumps(result,indent=2))
+        result=retry_api("fill",{"sources":evidence,"evergreen":evergreen})
+        summary("# Replenishment\n"+json.dumps(result,indent=2))
     except urllib.error.HTTPError as e:
-        if prepare and e.code in (409,422):
-            summary("# Preparation skipped; scheduled Worker will publish reserve\n"+e.read(1024).decode(errors="replace"));return
-        raise
+        summary("::warning::Draft rejected: "+e.read(1024).decode(errors="replace"))
+        if e.code!=422:raise
+    summary("# Recovery after generation\n"+json.dumps(retry_api("recover",{}),indent=2))
 
-def main():
-    action=sys.argv[1] if len(sys.argv)>1 else "generate"
-    if action in ("auto","prepare"):
-        automate(prepare=action=="prepare");return
-    if action=="approved-release":
-        if os.getenv("GITHUB_EVENT_NAME")!="push":raise ValueError("Release requires an explicit approval commit")
-        approval=json.loads(Path(__file__).with_name("editorial-approval.json").read_text())
-        if approval.get("approved") is not True:raise ValueError("Missing approval")
-        summary("# Editorial release result\n"+json.dumps(api("publish",{"date":approval["date"],"editorial":approval}),indent=2));return
-    if action=="publish":
-        date=sys.argv[2] if len(sys.argv)>2 else ""
-        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}(?:T(?:07|15|23))?",date):raise ValueError("Provide approved draft date")
-        summary("# Publishing result\n"+json.dumps(api("publish",{"date":date}),indent=2));return
-    if action=="review":
-        date=sys.argv[2] if len(sys.argv)>2 else ""
-        draft_summary(api("draft",{"date":date}));return
-    # One-time reviewed evidence packet for first deployment; never used by scheduled runs.
-    seed=Path(__file__).with_name("bootstrap-evidence.json")
-    today=dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
-    chosen=[]
-    if os.getenv("GITHUB_EVENT_NAME")=="push" and seed.exists():
-        packet=json.loads(seed.read_text())
-        if packet.get("date")==today:
-            chosen=packet["sources"]
-            print("Using one-time source-checked bootstrap evidence packet.",file=sys.stderr)
-    if not chosen:chosen=choose(api("recent",{}))
-    if not chosen:
-        summary("# No article generated\nNo recent primary/independent source pair met the evidence threshold. Nothing was published. This is intentional.");print("::warning::Scheduled publication skipped: insufficient corroborated evidence.");return
-    try:draft=api("generate",{"sources":chosen,"autoPublish":os.getenv("GITHUB_EVENT_NAME")=="schedule"})
-    except urllib.error.HTTPError as e:
-        message=e.read(2048).decode(errors="replace")
-        summary("# Draft rejected or unavailable\n"+message)
-        if e.code==422:return
-        raise
-    if "publication" in draft:
-        summary("# Scheduled publishing result\n"+json.dumps(draft["publication"],indent=2))
-    else:draft_summary(draft)
-if __name__=="__main__":main()
+if __name__=="__main__":automate()
