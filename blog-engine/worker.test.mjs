@@ -146,7 +146,23 @@ test("replenishment stops at inventory target and resumes after consumption",asy
  const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
  const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}},env={ARCHIVE};
  const now=new Date().toISOString(),insert=db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?)");
- for(let i=0;i<270;i++)insert.run("test-"+i,"Synthetic test "+i,"test","AI & Technology","evergreen",now,1600,"[]","test:"+i,"{}");
+ for(let i=0;i<30;i++)insert.run("test-"+i,"Synthetic test "+i,"test","AI & Technology","evergreen",now,1600,"[]","test:"+i,"{}");
  assert.equal((await replenishCase(env)).reason,"inventory-target");await runSlot(env,"2020-01-01T07");
- assert.equal((await replenishCase(env)).prepared,true);assert.equal((await status(env)).ready,270);
+ assert.equal((await replenishCase(env)).prepared,true);assert.equal((await status(env)).ready,30);
+});
+
+import {dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS} from "./worker.mjs";
+test("official data analysis validates length, source provenance, actual paired years, independent arithmetic and database insertion",async()=>{
+ const pair=DATA_PAIRS[0],indicator=DATA_INDICATORS[0];
+ const fixture=code=>[{},Array.from({length:20},(_,i)=>({date:String(2000+i),countryiso3code:code,country:{value:code===pair.a?"India":"Bangladesh"},indicator:{id:indicator[0]},value:i*2+(code===pair.a?5:9),obs_status:""}))];
+ const draft=dataGuide(pair,indicator,fixture(pair.a),fixture(pair.b)),a=validateArticle(draft,draft.sources,true);
+ assert.ok(a.words>=1500&&a.words<=2500);assert.ok(a.sources.every(x=>x.url.includes("worldbank.org")));assert.ok(DATA_CAPACITY>1000);
+ assert.match(JSON.stringify(a), /2000–2019/);assert.match(JSON.stringify(a), /changeA/);
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
+ const env={ARCHIVE};
+ const result=await replenishData(env,async url=>new Response(JSON.stringify(fixture(url.includes(pair.a)?pair.a:pair.b))));
+ assert.equal(result.prepared,true);assert.equal((await status(env)).ready,1);
+ const failed=await replenishData(env,async()=>{throw Error("network down")});
+ assert.equal(failed.prepared,false);assert.equal((await replenishCase(env)).prepared,true);
 });

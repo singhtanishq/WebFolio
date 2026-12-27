@@ -332,8 +332,11 @@ def automate():
     max_batch=min(8,target-initial)
     for i in range(max_batch):
         if accepted>=max_batch:break
-        result=retry_api("case",{})
-        summary("# Executable tutorial\n"+json.dumps(result,indent=2))
+        result=retry_api("data",{})
+        summary("# Official data analysis\n"+json.dumps(result,indent=2))
+        if not result.get("prepared") and result.get("reason") not in ("inventory-target","inventory-target-or-concurrent-update"):
+            result=retry_api("case",{})
+            summary("# Executable tutorial fallback\n"+json.dumps(result,indent=2))
         if result.get("prepared") is True:
             accepted+=1
         elif result.get("reason") in ("inventory-target","inventory-target-or-concurrent-update"):
