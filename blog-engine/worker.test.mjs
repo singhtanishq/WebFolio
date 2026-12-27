@@ -74,7 +74,7 @@ test("AI-readable documents and sitemap reflect the live published index",async(
 
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
-import {runSlot,pack,unpack,parsePart,status,archiveOld} from "./worker.mjs";
+import {runSlot,pack,unpack,parsePart,status,archiveOld,recover} from "./worker.mjs";
 test("rolling inventory rejects short posts, preserves 1500–2500-word bounds, and publishes each slot once",async()=>{
  const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
  const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
@@ -99,4 +99,7 @@ test("rolling inventory rejects short posts, preserves 1500–2500-word bounds, 
  assert.equal((await archiveOld(env)).staged,true);assert.equal((await archiveOld(env)).archived,true);
  assert.equal((await worker.fetch(new Request(first.url),env)).status,200);
  assert.equal((await worker.fetch(new Request("https://tanishqsingh.in/blogs/articles/article-0/"),env)).status,404);
+ db.prepare("INSERT INTO scheduler_state(name,value) VALUES('next_slot',?)").run("2020-01-01T07");
+ const recovered=await recover(env);assert.equal(recovered.length,3);
+ assert.equal(db.prepare("SELECT value FROM scheduler_state WHERE name='next_slot'").get().value,"2020-01-02T07");
 });

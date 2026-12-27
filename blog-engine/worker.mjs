@@ -149,8 +149,8 @@ function parsePart(txt,sourceIds,official=false){
   if(!current)continue;
   const m=line.match(/\s*((?:\[\s*S\d+(?:\s*,\s*S\d+)*\s*\]\s*[.]?\s*)+)$/i);
   if(!m&&!official)throw Error("Missing per-paragraph citations");
-  const ids=m?[...new Set(m[1].toUpperCase().match(/S\d+/g))]:sourceIds;
-  if(ids.some(x=>!sourceIds.includes(x)))throw Error("Unknown source ID");
+  let ids=m?[...new Set(m[1].toUpperCase().match(/S\d+/g))]:sourceIds;
+  if(official){ids=ids.filter(x=>sourceIds.includes(x));if(!ids.length)ids=sourceIds;}else if(ids.some(x=>!sourceIds.includes(x)))throw Error("Unknown source ID");
   const value=(m?line.slice(0,m.index):line).trim();
   if(value.length<80&&official&&current.paragraphs.length){current.paragraphs[current.paragraphs.length-1].text+=" "+value;continue;}
   if(value.length<80&&official)continue;
@@ -247,12 +247,18 @@ async function sitemapDB(env,year){
  const years=await rows(env,"SELECT DISTINCT substr(published,1,4) AS year FROM articles WHERE published IS NOT NULL ORDER BY year DESC");
  return xml('<?xml version="1.0" encoding="UTF-8"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+years.map(y=>'<sitemap><loc>'+BASE+'sitemap-'+y.year+'.xml</loc></sitemap>').join("")+'</sitemapindex>');
 }
+const nextSlot=s=>slot(new Date(new Date(s+":15:00+05:30").getTime()+8*3600000));
 async function recover(env){
- const out=[];const latest=slot();const slots=new Set((await rows(env,"SELECT slot FROM articles WHERE slot>=? AND slot<=?",slot(new Date(Date.now()-20*8*3600000)),latest)).map(r=>r.slot));
- // Bounded catch-up: most recent seven days; no future publishing.
- for(let i=20;i>=0;i--){const s=slot(new Date(Date.now()-i*8*3600000));if(s<START||s>latest)continue;
- if(slots.has(s))continue;
- const r=await runSlot(env,s);out.push(r);if(!r.published&&!r.alreadyPublished||out.length>=3)break;}
+ const out=[],latest=slot();
+ // Durable cursor retains every unfilled slot, including outages longer than a week.
+ await sql(env,"INSERT OR IGNORE INTO scheduler_state(name,value) VALUES('next_slot',?)",START).run();
+ for(let i=0;i<12&&out.length<3;i++){
+  const cursor=(await sql(env,"SELECT value FROM scheduler_state WHERE name='next_slot'").first()).value;
+  if(cursor>latest)break;
+  const old=await sql(env,"SELECT slug FROM articles WHERE slot=?",cursor).first();
+  if(!old){const r=await runSlot(env,cursor);out.push(r);if(!r.published&&!r.alreadyPublished)break;}
+  await sql(env,"UPDATE scheduler_state SET value=? WHERE name='next_slot' AND value=?",nextSlot(cursor),cursor).run();
+ }
  return out;
 }
 async function prepareDirect(env,date,fetcher=fetch){
