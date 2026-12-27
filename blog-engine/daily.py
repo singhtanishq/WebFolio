@@ -19,6 +19,10 @@ BASE = "https://tanishqsingh.in/blogs/_api/"
 AUDIENCE = "webfolio-blog-engine"
 FEEDS = [
     ("PIB India", "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1", True),
+    ("NOAA", "https://www.noaa.gov/rss.xml", True),
+    ("USGS", "https://www.usgs.gov/news/feed", True),
+    ("European Commission", "https://ec.europa.eu/commission/presscorner/api/rss?language=en", True),
+    ("MIT News", "https://news.mit.edu/rss/feed", True),
     ("NASA", "https://www.nasa.gov/feed/", True),
     ("NASA Space Station", "https://www.nasa.gov/blogs/spacestation/feed/", True),
     ("NASA Science Voyager", "https://science.nasa.gov/blogs/voyager/feed/", True),
@@ -91,7 +95,7 @@ def sources(feed):
             desc=plain(field(node,"description","summary","encoded","content"))
             date=article_date(field(node,"pubdate","published","updated","date"))
             if not title or not link.startswith("https://") or not date or not desc or BLOCK.search(title):continue
-            if not dt.timedelta(hours=-1)<=NOW-date<=dt.timedelta(days=3):continue
+            if not dt.timedelta(hours=-1)<=NOW-date<=dt.timedelta(days=7):continue
             out.append(dict(title=title[:300],url=link,publisher=publisher,date=date.date().isoformat(),text=desc[:1800],primary=primary))
         print(f"{publisher}: {len(out)} recent candidates",file=sys.stderr);return out[:30]
     except Exception as e:
@@ -139,11 +143,11 @@ def choose(recent=()):
         if not a["primary"] or a["url"] in used or any(match(a,t) for t in recent):continue
         matches=[b for b in news if not b["primary"] and b["url"] not in used and domain(a["url"])!=domain(b["url"]) and match(a,b)]
         if not matches:continue
-        fresh=max(0,3-(NOW.date()-dt.date.fromisoformat(a["date"])).days)
+        fresh=max(0,7-(NOW.date()-dt.date.fromisoformat(a["date"])).days)
         popularity=max([len(tokens(a["title"])&t) for t in trend_tokens] or [0])
         candidates.append((len(matches)*3+fresh+popularity*2,a,matches))
     candidates.sort(key=lambda row:row[0],reverse=True)
-    for _,a,matches in candidates[:6]:
+    for _,a,matches in candidates[:15]:
         # Get independent corroboration, plus the primary source.
         group=[a]+matches[:4]
         with ThreadPoolExecutor(max_workers=5) as p: selected=[s for s in p.map(retrieve,group) if s]
@@ -152,6 +156,7 @@ def choose(recent=()):
             phrase=" ".join(sorted(tokens(a["title"]))[:4]);coverage=discover_gdelt(phrase) if phrase else 0
             print(f"Selected: {a['title']} (GDELT discovery matches: {coverage})",file=sys.stderr)
             return selected
+    print(f"Evidence discovery exhausted {len(candidates)} candidate groups; no verified pair.",file=sys.stderr)
     return []
 def api(action, payload):
     url=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
@@ -198,7 +203,7 @@ def main():
             print("Using one-time source-checked bootstrap evidence packet.",file=sys.stderr)
     if not chosen:chosen=choose(api("recent",{}))
     if not chosen:
-        summary("# No article generated\nNo recent primary/independent source pair met the evidence threshold. Nothing was published. This is intentional.");return
+        summary("# No article generated\nNo recent primary/independent source pair met the evidence threshold. Nothing was published. This is intentional.");print("::warning::Scheduled publication skipped: insufficient corroborated evidence.");return
     try:draft=api("generate",{"sources":chosen,"autoPublish":os.getenv("GITHUB_EVENT_NAME")=="schedule"})
     except urllib.error.HTTPError as e:
         message=e.read(2048).decode(errors="replace")
