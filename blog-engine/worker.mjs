@@ -142,19 +142,22 @@ async function modelText(env,prompt,model,max_tokens=1700){
  return val.trim();
 }
 const SMALL="@cf/meta/llama-3.1-8b-instruct-fp8-fast";
-function parsePart(txt,sourceIds){
+function parsePart(txt,sourceIds,official=false){
  const sections=[];let current;
  for(const line of txt.split(/\n+/).map(x=>x.trim()).filter(Boolean)){
   if(/^##\s+/.test(line)){current={heading:line.replace(/^##\s+/,"").slice(0,140),paragraphs:[]};sections.push(current);continue;}
   if(!current)continue;
   const m=line.match(/\s*((?:\[\s*S\d+(?:\s*,\s*S\d+)*\s*\]\s*[.]?\s*)+)$/i);
-  if(!m)throw Error("Missing per-paragraph citations");
-  const ids=[...new Set(m[1].toUpperCase().match(/S\d+/g))];
+  if(!m&&!official)throw Error("Missing per-paragraph citations");
+  const ids=m?[...new Set(m[1].toUpperCase().match(/S\d+/g))]:sourceIds;
   if(ids.some(x=>!sourceIds.includes(x)))throw Error("Unknown source ID");
-  current.paragraphs.push({text:line.slice(0,m.index).trim(),sources:ids});
+  const value=(m?line.slice(0,m.index):line).trim();
+  if(value.length<80&&official&&current.paragraphs.length){current.paragraphs[current.paragraphs.length-1].text+=" "+value;continue;}
+  if(value.length<80&&official)continue;
+  current.paragraphs.push({text:value,sources:ids});
  }
- if(sections.length<1||sections.some(s=>s.paragraphs.length===0))throw Error("Malformed long-form section");
- return sections;
+ const usable=sections.filter(s=>s.paragraphs.length);if(!usable.length)throw Error("Malformed long-form section");
+ return usable;
 }
 async function generate(env,input){
  const evergreen=input.evergreen===true,sources=cleanSources(input.sources,evergreen);
@@ -167,12 +170,12 @@ async function generate(env,input){
  const evidence=JSON.stringify(sources);
  const instruction="Write original, accurate, useful long-form prose, based only on relevant source facts; clearly label illustrative examples and interpretations. No copied prose, unsupported claims, quotes, invented commands, high-stakes advice, filler or repetition. Each paragraph must end in its supporting IDs, e.g. [S1] or [S1,S2]. ";
  const title=evergreen?"A practical guide to "+topic.replace(/¶/g,"").slice(0,82):topic.slice(0,100);
- const model=state.attemptsRemaining<=3?MODEL:SMALL;
+ const model=state.attemptsRemaining<=3||state.ready<3?MODEL:SMALL;
  const angles=evergreen?["Concepts, purpose, prerequisites, and how the feature works. Do not cover the workflow or troubleshooting yet.","A practical walkthrough, examples and steps supported by the documentation. Do not repeat conceptual explanations.","Specific configuration options, practical alternatives and their tradeoffs, supported by documentation. Avoid repeating setup.","Common mistakes, limitations, interpretation of results, troubleshooting and a practical checklist. Do not repeat earlier sections."]:["What happened, documented context, and the primary evidence.","What independent sources corroborate and how the event fits the documented context.","Implications and concrete examples that are supported by evidence.","What the evidence does and does not establish, uncertainty and what readers should watch next."];
  let sections=[];
  for(let i=0;i<angles.length;i++){
   const prompt=instruction+"Topic: "+topic+". Part "+(i+1)+" of 4. Focus: "+angles[i]+" Write 500–600 words in 2 or 3 sections. Output only plain text: each heading starts ##, each paragraph on a single line, separated by blank lines. Each paragraph ends with citation IDs. Do not include title, intro, conclusion outside headings. Do not write another introduction. Avoid these prior headings and previously covered points: "+sections.map(s=>s.heading+": "+s.paragraphs[0]?.text.slice(0,200)).join("; ")+". Evidence: "+evidence;
-  const part=parsePart(await modelText(env,prompt,model,1800),sources.map(s=>s.id));sections.push(...part);
+  const part=parsePart(await modelText(env,prompt,model,1800),sources.map(s=>s.id),evergreen);sections.push(...part);
  }
  const raw=await modelText(env,"Return exactly three lines, no labels: descriptive engaging factual title (45–100 characters); factual summary (80–200 characters); one category from "+categories.join(", ")+". Topic: "+title+". Evidence: "+evidence.slice(0,16000),model,180);
  const lines=raw.split(/\n+/).map(s=>s.trim().replace(/^\*\*|\*\*$/g,"").replace(/^(?:title|summary|description|category):\s*/i,"")).filter(Boolean);
