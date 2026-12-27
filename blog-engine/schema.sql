@@ -4,3 +4,6 @@ CREATE INDEX IF NOT EXISTS article_inventory ON articles(published,kind,created)
 CREATE TABLE IF NOT EXISTS attempts(id TEXT PRIMARY KEY,day TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS attempts_day ON attempts(day);
 CREATE TABLE IF NOT EXISTS scheduler_state(name TEXT PRIMARY KEY,value TEXT NOT NULL);
+
+-- Drafts manually quarantined after a failed editorial source check.
+CREATE TABLE IF NOT EXISTS rejected_drafts (slug TEXT PRIMARY KEY, title TEXT NOT NULL, topic TEXT NOT NULL, source_urls TEXT NOT NULL, body TEXT NOT NULL, rejected_at TEXT NOT NULL, reason TEXT NOT NULL);

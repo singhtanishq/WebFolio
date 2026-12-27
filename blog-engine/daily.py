@@ -52,7 +52,7 @@ FEEDS = [
     ("Economic Times Science", "https://economictimes.indiatimes.com/science/rssfeeds/39872847.cms", False),
 ]
 TREND_FEEDS = ["https://trends.google.com/trending/rss?geo=IN","https://trends.google.com/trending/rss?geo=US","https://trends.google.com/trending/rss?geo=GB"]
-STOP = set("a an as at be by for from has how in into is it its of on or our says that the this to was what when where which who why will with you your new latest launches launched launch first unveils announces announced today update updates report reports company india world technology tech research study news".split())
+STOP = set("a an as at be by for from has how in into is it its of on or our says that the this to was what when where which who why will with you your new latest launches launched launch first unveils announces announced today update updates report reports company india world technology tech research study news year years review roundup round latest highlights recap look looking back update today weekly daily month annual best top biggest major events event story stories".split())
 BLOCK = re.compile(r"\b(election|war|attack|shooting|killed|death|terror|vaccine|diagnosis|treatment|disease|medical|suicide|rape|murder|alleged|lawsuit|stock|stocks|shares|rate cut|interest rate|crypto|earthquake|casualties|court|arrest|bomb|missile|exploit|vulnerability|ransomware|bankruptcy|scandal|fraud|fire|crash)\b", re.I)
 NOW = dt.datetime.now(dt.timezone.utc)
 class Text(HTMLParser):
@@ -88,7 +88,7 @@ def article_date(s):
         try:d=dt.datetime.fromisoformat(s.replace("Z","+00:00"))
         except Exception:return None
     return d.replace(tzinfo=dt.timezone.utc) if d.tzinfo is None else d
-def tokens(s):return {w for w in re.findall(r"[a-z0-9]{3,}",s.lower()) if w not in STOP}
+def tokens(s):return {w for w in re.findall(r"[a-z0-9]{3,}",s.lower()) if w not in STOP and not w.isdigit()}
 def domain(url):
     return urllib.parse.urlsplit(url).hostname.lower().removeprefix("www.")
 def sources(feed):
@@ -122,7 +122,7 @@ def discover_gdelt(phrase):
     except Exception:return 0
 def match(a,b):
     ta,tb=tokens(a["title"]),tokens(b["title"]);shared=ta&tb
-    return len(shared)>=2 and len(shared)/max(1,min(len(ta),len(tb)))>=.4
+    return len(shared)>=3 and len(shared)/max(1,min(len(ta),len(tb)))>=.5
 def retrieve(s):
     # RSS summaries are public discovery excerpts, not complete article bodies.
     # Retrieve the linked page only for a primary publisher; never bypass a paywall.

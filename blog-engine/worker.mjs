@@ -175,9 +175,20 @@ async function parseGeneratedPart(env,prompt,model,sources,evergreen,maxTokens=1
   return parsePart(repair,ids,false);
  }
 }
+// Cross-source gate: generic year-in-review titles and unrelated sources must not
+// pass on numeric dates or generic terms alone. This is independent of the AI.
+const NEWS_STOP=new Set("a an as at be by for from has how in into is it its of on or our says that the this to was what when where which who why will with you your new latest launches launched launch first unveils announces announced today update updates report reports company india world technology tech research study news year years review roundup round highlights recap look looking back weekly daily month annual best top biggest major events event story stories".split(" "));
+const newsTerms=t=>new Set((String(t).toLowerCase().match(/[a-z]{3,}/g)||[]).filter(x=>!NEWS_STOP.has(x)));
+function newsCorroborated(sources){
+ const prim=sources.find(s=>s.primary);if(!prim)return false;const a=newsTerms(prim.title);
+ return sources.filter(s=>!s.primary).every(s=>{
+  const b=newsTerms(s.title),shared=[...a].filter(x=>b.has(x));return shared.length>=3&&shared.length/Math.max(1,Math.min(a.size,b.size))>=0.5&&new URL(s.url).hostname!==new URL(prim.url).hostname;
+ })&&sources.some(s=>!s.primary);
+}
 async function generate(env,input){
  const evergreen=input.evergreen===true,sources=cleanSources(input.sources,evergreen);
  if(evergreen?sources.some(s=>!s.primary||!officialDoc(s.url)):(!sources.some(s=>s.primary)||!sources.some(s=>!s.primary)||new Set(sources.map(s=>new URL(s.url).hostname)).size<2))throw Error("Evidence provenance rejected");
+ if(!evergreen&&!newsCorroborated(sources))throw Error("News sources do not corroborate the same specific subject");
  const state=await status(env,false);if(state.ready>=TARGET||state.attemptsRemaining<=0)return {prepared:false,reason:"Inventory target or daily attempt cap reached"};
  const topic=(input.topic||sources[0].title).trim().slice(0,180),key=sources[0].url+"#"+slugify(topic);
  if(await sql(env,"SELECT slug FROM articles WHERE topic=?",key).first())return {prepared:false,reason:"Topic already used"};
@@ -221,7 +232,7 @@ async function generate(env,input){
  const drafted=tokenise(a.sections.flatMap(s=>s.paragraphs.map(p=>p.text)).join(" "));let shared=0;
  for(let i=0;i+14<=drafted.length;i++)if(grams.has(drafted.slice(i,i+14).join(" ")))shared++;
  if(shared>Math.max(3,drafted.length*0.015))throw Error("Draft contains excessive verbatim source prose");
- const review=await modelText(env,"Check draft against source evidence for factual grounding, unsupported claims, unsafe advice, misinformation or repeated material. Do not reject just because exact command syntax or identifiers match source documentation; long verbatim copying is checked separately. Respond PASS only if materially supported, otherwise FAIL and reason. Draft: "+JSON.stringify({...a,sources:undefined})+" Evidence: "+evidence,model,200);
+ const review=await modelText(env,"Check draft against source evidence for factual grounding, unsupported claims, unsafe advice, misinformation or repeated material. For current news, independently confirm that the primary and independent sources describe the same specific event or subject, not merely similar words or a shared date. Reject if they do not corroborate the same subject. Do not reject just because exact command syntax or identifiers match source documentation; long verbatim copying is checked separately. Respond PASS only if materially supported, otherwise FAIL and reason. Draft: "+JSON.stringify({...a,sources:undefined})+" Evidence: "+evidence,model,200);
  if(!/^PASS\b/i.test(review))throw Error("Editorial review rejected: "+review.slice(0,160));
  const record={...a,kind:evergreen?"evergreen":"news",sources:a.sources.map(({text,...s})=>s)};
  const stored=await sql(env,"INSERT OR IGNORE INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING slug",record.slug,record.title,record.description,record.category,record.kind,now,record.words,JSON.stringify(record.sources.map(s=>s.url)),key,await pack(record)).first();
@@ -617,4 +628,4 @@ export default {async scheduled(controller,env){
  const m=p.match(/^\/blogs\/articles\/([a-z0-9-]+)\/$/);if(m){const result=await readRecord(env,m[1]);if(result?.status==="published")return article(result)}
  return frame("Not found | Tanishq Singh Insights","This page is unavailable.","",'<h1>Page not found</h1><p><a href="/blogs/">Return to insights</a></p>',"",404);
  }};
-export {dataCandidate,parseGeneratedPart,dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};
+export {newsCorroborated,dataCandidate,parseGeneratedPart,dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};

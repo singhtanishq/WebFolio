@@ -186,3 +186,9 @@ test("data cursor visits every country-pair indicator combination once and then 
  for(let i=0;i<DATA_CAPACITY;i++){const {pair,indicator}=dataCandidate(i),key=pair.a+":"+pair.b+":"+indicator[0];assert.equal(seen.has(key),false);seen.add(key);}
  assert.equal(seen.size,DATA_CAPACITY);assert.deepEqual(dataCandidate(DATA_CAPACITY),dataCandidate(0));
 });
+
+import {newsCorroborated} from "./worker.mjs";
+test("unrelated annual roundup sources are rejected before model generation",()=>{
+ assert.equal(newsCorroborated([{title:"MIT community in 2026: A year in review",primary:true,url:"https://news.mit.edu/example"},{title:"Gaming review of 2026",primary:false,url:"https://www.theguardian.com/example"}]),false);
+ assert.equal(newsCorroborated([{title:"NASA Artemis Orion spacecraft moon mission",primary:true,url:"https://www.nasa.gov/example"},{title:"Artemis Orion spacecraft moon mission explained",primary:false,url:"https://www.bbc.com/example"}]),true);
+});
