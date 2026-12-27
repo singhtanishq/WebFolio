@@ -293,31 +293,69 @@ def retry_api(action,payload):
         except (urllib.error.URLError,TimeoutError):
             if i==2:raise
         time.sleep(5*(i+1))
+def attempt_ai(state):
+    """Optional news and fresh-documentation path. A rejection never consumes the case inventory."""
+    try:
+        evidence=choose(state["recent"]) if NOW.hour in (2,10,18) else []
+        evergreen=not bool(evidence)
+        topic=None
+        if evergreen:
+            evidence=choose_evergreen(state["usedURLs"])
+            if not evidence:
+                evidence,topic=local_documentation(state.get("usedTopics",[]))
+        if not evidence:
+            summary("::warning::No qualifying evidence from external discovery; using executable case fallback.")
+            return False
+        result=retry_api("fill",{"sources":evidence,"evergreen":evergreen,**({"topic":topic} if topic else {})})
+        summary("# Evidence-led generation\n"+json.dumps(result,indent=2))
+        return result.get("prepared") is True
+    except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError) as e:
+        message=e.read(1024).decode(errors="replace") if isinstance(e,urllib.error.HTTPError) else str(e)
+        summary("::warning::Optional AI draft rejected or unavailable: "+message)
+        return False
+
 def automate():
-    # Publication and generation are independent; stale news never enters a future slot.
+    # Recover before generating content; no manual action or future-slot publication.
     summary("# Recovery\n"+json.dumps(retry_api("recover",{}),indent=2))
     state=retry_api("status",{})
-    summary(f"Ready: {state['ready']} / {state['target']}; daily attempts remaining: {state['attemptsRemaining']}")
-    if state["ready"]>=state["target"] or state["attemptsRemaining"]<=0:return
-    evidence=[]
-    if NOW.hour in (3,11,19):
-        try:evidence=choose(state["recent"])
-        except Exception as e:print(f"News discovery failure: {type(e).__name__}")
-    evergreen=not bool(evidence)
-    topic=None
-    if evergreen:
-        evidence=choose_evergreen(state["usedURLs"])
-        if not evidence:
-            evidence,topic=local_documentation(state.get("usedTopics",[]))
-            print("Network-independent standard library evidence selected." if evidence else "Local documentation exhausted.")
-    if not evidence:
-        summary("::warning::No suitable source packet; independent cron and later runs retry.");return
-    try:
-        result=retry_api("fill",{"sources":evidence,"evergreen":evergreen,**({"topic":topic} if topic else {})})
-        summary("# Replenishment\n"+json.dumps(result,indent=2))
-    except urllib.error.HTTPError as e:
-        summary("::warning::Draft rejected: "+e.read(1024).decode(errors="replace"))
-        if e.code!=422:raise
+    initial=state["ready"]
+    target=state["target"]
+    summary(f"Inventory before: {initial} / {target}")
+    if initial>=target:
+        summary("# Inventory target already satisfied")
+        return
+    accepted=0
+    # When safe, try fresh evidence at the first hourly run after each regular publication.
+    # Never let this optional path block the emergency inventory floor.
+    if initial>=9 and state.get("attemptsRemaining",0)>0 and (NOW.hour in (2,10,18) or state.get("caseRemaining",1)==0):
+        accepted+=int(attempt_ai(state))
+    max_batch=min(8,target-initial)
+    for i in range(max_batch):
+        if accepted>=max_batch:break
+        result=retry_api("case",{})
+        summary("# Executable tutorial\n"+json.dumps(result,indent=2))
+        if result.get("prepared") is True:
+            accepted+=1
+        elif result.get("reason") in ("inventory-target","inventory-target-or-concurrent-update"):
+            break
+        elif result.get("reason")=="case-catalogue-exhausted":
+            # Dynamic news and documentation discovery continues after the local catalogue.
+            fresh=retry_api("status",{})
+            if accepted==0 and fresh.get("attemptsRemaining",0)>0:
+                accepted+=int(attempt_ai(fresh))
+            break
+        else:
+            # An interrupted/concurrent request is harmless but must not be a false green.
+            continue
     summary("# Recovery after generation\n"+json.dumps(retry_api("recover",{}),indent=2))
+    final=retry_api("status",{})
+    summary(f"# Inventory after: {final['ready']} / {target}; accepted in this run: {accepted}")
+    if final["ready"]<3:
+        raise RuntimeError("Critical: fewer than three eligible articles remain")
+    if accepted==0 and final["ready"]<target:
+        raise RuntimeError("No new eligible article admitted below target; check generation and catalogue")
+    if final["ready"]<9:
+        summary("::warning::Less than three days of ready inventory")
+    summary("Replenishment verified against the production database.")
 
 if __name__=="__main__":automate()

@@ -103,3 +103,50 @@ test("rolling inventory rejects short posts, preserves 1500–2500-word bounds, 
  const recovered=await recover(env);assert.equal(recovered.length,3);
  assert.equal(db.prepare("SELECT value FROM scheduler_state WHERE name='next_slot'").get().value,"2020-01-02T07");
 });
+
+import {caseGuide,CASE_CAPACITY,replenishCase} from "./worker.mjs";
+test("every executable tutorial is original-length, unique, cited and has reproducible code",()=>{
+ assert.ok(CASE_CAPACITY>=270);
+ const slugs=new Set(),topics=new Set();
+ for(let i=0;i<CASE_CAPACITY;i++){
+  const draft=caseGuide(i),a=validateArticle(draft,draft.sources,true);
+  assert.ok(a.words>=1500&&a.words<=2500);
+  assert.equal(slugs.has(a.slug),false);assert.equal(topics.has(a.topic),false);slugs.add(a.slug);topics.add(a.topic);
+  assert.ok(a.sources.every(x=>x.url.startsWith("https://developer.mozilla.org/")));
+  assert.ok(a.sections.flatMap(x=>x.paragraphs).filter(x=>x.code).length>=4);
+ }
+ assert.throws(()=>caseGuide(CASE_CAPACITY));
+});
+test("AI and network independent replenishment, real three-slot recovery, indexing and no duplicate publishing",async()=>{
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
+ const env={ARCHIVE,AI:{run:async()=>{throw new Error("AI unavailable")}},BLOG:{get:async()=>null}};
+ const a=await replenishCase(env),b=await replenishCase(env),c=await replenishCase(env);
+ assert.equal(a.prepared,true);assert.equal(b.prepared,true);assert.equal(c.prepared,true);
+ assert.equal((await status(env)).ready,3);
+ const future="2099-01-01T07";
+ db.prepare("INSERT INTO scheduler_state(name,value) VALUES('next_slot',?)").run(future);
+ assert.deepEqual(await recover(env),[]); // never publishes future slots
+ db.prepare("UPDATE scheduler_state SET value='2020-01-01T07' WHERE name='next_slot'").run();
+ const published=await recover(env);assert.equal(published.length,3);assert.ok(published.every(x=>x.published&&x.words>=1500&&x.words<=2500));
+ assert.equal((await status(env)).published,3);assert.equal((await status(env)).ready,0);
+ const same=await runSlot(env,"2020-01-01T07");assert.equal(same.alreadyPublished,true);
+ const empty=(await recover(env))[0];assert.equal(empty.published,false);
+ assert.equal(db.prepare("SELECT value FROM scheduler_state WHERE name='next_slot'").get().value,"2020-01-02T07");
+ const d=await replenishCase(env);assert.equal(d.prepared,true);assert.equal((await recover(env))[0].published,true);
+ for(const url of ["/blogs/","/blogs/sitemap.xml","/blogs/feed.xml","/llms.txt","/llms-full.txt"]){
+  const text=await (await worker.fetch(new Request("https://tanishqsingh.in"+url),env)).text();
+  for(const x of [a,b,c,d])assert.ok(text.includes(x.slug),url+" missing "+x.slug);
+ }
+ const html=await (await worker.fetch(new Request("https://tanishqsingh.in/blogs/articles/"+a.slug+"/"),env)).text();
+ assert.match(html,/<pre[^>]*><code>/);assert.match(html,/developer.mozilla.org/);
+ assert.equal(db.prepare("SELECT count(DISTINCT slot) n FROM articles WHERE published IS NOT NULL").get().n,4);
+});
+test("replenishment stops at inventory target and resumes after consumption",async()=>{
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}},env={ARCHIVE};
+ const now=new Date().toISOString(),insert=db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?)");
+ for(let i=0;i<270;i++)insert.run("test-"+i,"Synthetic test "+i,"test","AI & Technology","evergreen",now,1600,"[]","test:"+i,"{}");
+ assert.equal((await replenishCase(env)).reason,"inventory-target");await runSlot(env,"2020-01-01T07");
+ assert.equal((await replenishCase(env)).prepared,true);assert.equal((await status(env)).ready,270);
+});
