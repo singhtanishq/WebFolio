@@ -3,6 +3,9 @@ from __future__ import annotations
 import datetime as dt
 import email.utils
 import html
+import importlib
+import inspect
+import pydoc
 import json
 import os
 import re
@@ -247,6 +250,41 @@ def choose_evergreen(used, recent=()):
             return [dict(title=title[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)]
         except Exception:continue
     return []
+# A network-independent evidence source: the installed CPython standard library's
+# own documentation and signatures. These are not prewritten articles.
+def local_documentation(used_topics):
+    modules = ["pathlib","argparse","collections","itertools","functools","statistics",
+               "datetime","calendar","enum","dataclasses","csv","json","textwrap",
+               "string","difflib","heapq","bisect","decimal","fractions","operator",
+               "math","re","glob","fnmatch","shutil","tempfile","copy","types",
+               "contextlib","typing","pprint","timeit","traceback","unittest",
+               "logging","configparser","tomllib","urllib.parse","html","ipaddress",
+               "queue","concurrent.futures","array","numbers","struct","codecs",
+               "unicodedata","base64","binascii","gzip","zipfile","tarfile"]
+    topics=[]
+    for name in modules:
+        try:
+            module=importlib.import_module(name)
+            url="https://docs.python.org/3/library/"+name+".html"
+            doc=inspect.getdoc(module) or ""
+            for symbol, value in vars(module).items():
+                if symbol.startswith("_") or not (inspect.isfunction(value) or inspect.isclass(value) or inspect.isbuiltin(value)):continue
+                if getattr(value,"__module__",name) not in (name, "_"+name):continue
+                detail=inspect.getdoc(value) or ""
+                if len(detail)<350:continue
+                topic=name+"."+symbol+" in Python: practical usage and examples"
+                key=url+"#"+re.sub(r"[^a-z0-9]+","-",topic.lower()).strip("-")[:90].rstrip("-")
+                if key in used_topics:continue
+                try:documentation=pydoc.render_doc(value,renderer=pydoc.plaintext)
+                except Exception:documentation=detail
+                text=(f"Official CPython {sys.version_info.major}.{sys.version_info.minor} standard library documentation. Module: {name}. Symbol: {symbol}.\n"+detail+"\n"+documentation+"\nModule context: "+doc)[:12000]
+                if len(text)>1400:topics.append((topic, url, text))
+        except Exception:continue
+    if not topics:return [],None
+    topics.sort(key=lambda item:item[0])
+    topic,url,text=topics[int(NOW.timestamp()//3600)%len(topics)]
+    return [dict(title=topic,url=url,publisher="Python standard library documentation",date=NOW.date().isoformat()+" (retrieved)",text=text,primary=True)],topic
+
 def retry_api(action,payload):
     for i in range(3):
         try:return api(action,payload)
@@ -266,11 +304,16 @@ def automate():
         try:evidence=choose(state["recent"])
         except Exception as e:print(f"News discovery failure: {type(e).__name__}")
     evergreen=not bool(evidence)
-    if evergreen:evidence=choose_evergreen(state["usedURLs"])
+    topic=None
+    if evergreen:
+        evidence=choose_evergreen(state["usedURLs"])
+        if not evidence:
+            evidence,topic=local_documentation(state.get("usedTopics",[]))
+            print("Network-independent standard library evidence selected." if evidence else "Local documentation exhausted.")
     if not evidence:
         summary("::warning::No suitable source packet; independent cron and later runs retry.");return
     try:
-        result=retry_api("fill",{"sources":evidence,"evergreen":evergreen})
+        result=retry_api("fill",{"sources":evidence,"evergreen":evergreen,**({"topic":topic} if topic else {})})
         summary("# Replenishment\n"+json.dumps(result,indent=2))
     except urllib.error.HTTPError as e:
         summary("::warning::Draft rejected: "+e.read(1024).decode(errors="replace"))
