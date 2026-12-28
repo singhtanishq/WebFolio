@@ -203,6 +203,9 @@ test("generated cover metadata is rendered on listing, article and sitemap only 
  const detail=await article(a).text();assert.match(detail,/blog-hero-cover/);assert.match(detail,/og:image/);assert.match(detail,/summary_large_image/);assert.match(detail,/"image":"https:\/\/tanishqsingh.in\/blogs\/covers\/device-study.webp"/);
  assert.match(await sitemap([a]).text(),/<image:loc>https:\/\/tanishqsingh.in\/blogs\/covers\/device-study.webp<\/image:loc>/);
  assert.match(coverPrompt(a),/mobile subscriptions/);assert.match(coverPrompt(a),/letters, words/);
+ const python={...a,title:"Python Virtual Environments: A Practical Guide to Cleaner Projects",description:"Keep project dependencies isolated",slug:"python-virtual-environments-a-practical-guide-to-cleaner-projects",cover_version:3};
+ const prompt=coverPrompt(python);assert.match(prompt,/software runtime chambers/);assert.match(prompt,/no animals or reptiles/);assert.doesNotMatch(prompt,/clay python snake/);
+ assert.match(await listing([python],new URL("https://tanishqsingh.in/blogs/")).text(),/cleaner-projects\.v3\.webp/);
 });
 test("cover queue is limited, authenticated storage is idempotent, missing covers do not expose drafts",async()=>{
  const {generateCover,saveCover,serveCover,validWebP}=await import("./worker.mjs");
