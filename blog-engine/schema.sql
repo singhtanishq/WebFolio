@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS scheduler_state(name TEXT PRIMARY KEY,value TEXT NOT 
 CREATE TABLE IF NOT EXISTS rejected_drafts (slug TEXT PRIMARY KEY, title TEXT NOT NULL, topic TEXT NOT NULL, source_urls TEXT NOT NULL, body TEXT NOT NULL, rejected_at TEXT NOT NULL, reason TEXT NOT NULL);
 
 -- Image metadata and bounded retry queue. Image bytes never enter D1 or KV.
-CREATE TABLE IF NOT EXISTS blog_covers (slug TEXT PRIMARY KEY REFERENCES articles(slug),bytes INTEGER NOT NULL CHECK(bytes BETWEEN 1 AND 70000),created TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS blog_covers (slug TEXT PRIMARY KEY REFERENCES articles(slug),bytes INTEGER NOT NULL CHECK(bytes BETWEEN 1 AND 70000),created TEXT NOT NULL,version INTEGER NOT NULL DEFAULT 2);
 CREATE TABLE IF NOT EXISTS cover_attempts (slug TEXT PRIMARY KEY REFERENCES articles(slug),attempted TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS cover_daily_attempts (id TEXT PRIMARY KEY,day TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS cover_daily_day ON cover_daily_attempts(day);

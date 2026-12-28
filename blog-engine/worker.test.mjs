@@ -202,7 +202,7 @@ test("generated cover metadata is rendered on listing, article and sitemap only 
  assert.match(html,/\/blogs\/covers\/device-study\.webp/);
  const detail=await article(a).text();assert.match(detail,/blog-hero-cover/);assert.match(detail,/og:image/);assert.match(detail,/summary_large_image/);assert.match(detail,/"image":"https:\/\/tanishqsingh.in\/blogs\/covers\/device-study.webp"/);
  assert.match(await sitemap([a]).text(),/<image:loc>https:\/\/tanishqsingh.in\/blogs\/covers\/device-study.webp<\/image:loc>/);
- assert.match(coverPrompt(a),/mobile subscriptions/);assert.match(coverPrompt(a),/No words/);
+ assert.match(coverPrompt(a),/mobile subscriptions/);assert.match(coverPrompt(a),/letters, words/);
 });
 test("cover queue is limited, authenticated storage is idempotent, missing covers do not expose drafts",async()=>{
  const {generateCover,saveCover,serveCover,validWebP}=await import("./worker.mjs");
