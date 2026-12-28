@@ -30,3 +30,13 @@ jobs:
           node --test blog-engine/worker.test.mjs
       - name: Replenish and recover missed slots
         run: python3 blog-engine/daily.py
+
+  covers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install WebP encoder
+        run: python3 -m pip install 'Pillow>=11,<14'
+      - name: Generate and backfill missing covers
+        run: python3 blog-engine/covers.py
