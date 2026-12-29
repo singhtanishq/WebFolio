@@ -67,7 +67,7 @@
     }
     #project-preview[open] { display:grid; grid-template-rows:auto minmax(0,1fr); }
     #project-preview .preview-top { position:relative; min-width:0; }
-    #project-preview img { background:center / contain no-repeat; width:100%; height:auto; aspect-ratio:826/500; object-fit:contain; }
+    #project-preview img { width:100%; height:auto; aspect-ratio:826/500; object-fit:contain; }
     #project-preview .preview-back {
       display:grid; place-items:center; position:absolute; top:12px; left:12px;
       width:44px; height:44px; border-radius:50%; color:white; background:rgba(8,10,21,.7);
@@ -82,11 +82,7 @@
     #project-preview .preview-copy:focus-visible { outline-offset:-4px; }
     #project-preview h2 { color:var(--ink); font-size:clamp(23px,3vw,31px); line-height:1.2; }
     #project-preview .preview-sub { color:var(--cyan); font-size:14px; margin-top:5px; }
-    #preview-description :is(p,ul) { margin-top:1em; }
-    #preview-description ul { list-style:disc; padding-left:1.2em; }
-    #preview-description li + li { margin-top:.65em; }
-    #preview-description li::marker { color:var(--cyan); }
-    #preview-description strong { color:var(--ink); font-weight:600; }
+    #preview-description p { margin-top:1em; }
     @media (min-aspect-ratio: 5/4) and (min-width: 540px) {
       #project-preview[open] {
         width:min(92vw,1120px); height:min(86dvh,clamp(280px,32.3vw,394px));
@@ -318,9 +314,9 @@
               </div>
             </div>
             <template data-image="assets/images/urban_view.webp" data-repo="UrbanEngage">
-              <p>Urban Engage is a modern e-governance platform focused on improving communication, participation, and interaction between citizens and local authorities.</p>
-              <p>The platform brings together several common civic and community workflows into one unified digital experience. Citizens can report civic issues, participate in public discussions, discover and RSVP to community events, create and support petitions, vote in polls, and register for volunteer opportunities.</p>
-              <p>The goal is to provide citizens with a single platform where they can discover what is happening in their community and actively participate in it.</p>
+              <p>Urban Engage gives residents a place to report local issues, discuss community priorities and take part in decisions that affect their neighbourhood.</p>
+              <p>A resident can raise a concern, start a discussion or create a petition. Other residents can add their support, vote in a poll or sign up for a related volunteer opportunity.</p>
+              <p>The community dashboard brings these activities together with upcoming events. Residents can see what is happening locally and choose how to get involved, while administrators manage users and civic activity.</p>
             </template>
           </article>
 
@@ -343,8 +339,9 @@
               </div>
             </div>
             <template data-image="assets/images/sabai_view.webp" data-repo="SabaiCraft">
-              <p>SabaiCraft is a full-stack e-commerce storefront for handcrafted products made from Sabai grass (Eulaliopsis binata) — a sustainable, biodegradable fiber woven by artisan communities in India. It is a real, working shop: browse a live catalog, filter and search it, manage a cart and wishlist, create an account, place a cash-on-delivery order, and track it through an order history.</p>
-              <ul><li><strong>Live catalog with rich discovery</strong> — search with debounced suggestions, category filtering with live product counts, dual-handle price slider, in-stock toggle, five sort orders, grid/list views, and pagination (Shop, Categories, and per-category pages).</li><li><strong>Product pages that convert</strong> — image gallery with zoom modal, variant selection with per-variant pricing, inventory-aware quantity stepper, Add to Cart / Buy Now / Wishlist, tabbed details, and related products.</li><li><strong>A cart that behaves</strong> — persistent across reloads, survives sign-in (guest items merge into the account cart), slide-in drawer with free-shipping progress, 18% GST and free-shipping-over-₹2,000 math that matches the order record.</li><li><strong>Complete checkout</strong> — three steps (shipping address → payment method → review), COD and online-method UI, and a confirmation page showing the real order number, totals, and timeline.</li><li><strong>Order tracking &amp; reorder</strong> — paginated order history with status badges, a five-step progress timeline per order, and one-click Reorder that puts a delivered order back into the cart.</li><li><strong>Account management</strong> — profile editing, password change, address book with default-address support and delete confirmation, wishlist sync.</li><li><strong>Content &amp; trust pages</strong> — About, Contact (FAQ accordion), and eight policy/info pages (privacy, terms, shipping, returns, FAQ, sustainability, cookies, accessibility).</li></ul>
+              <p>Sabai Craft connects shoppers with handmade products woven from Sabai grass by artisan communities in India. The storefront brings product discovery, ordering and tracking into one shopping experience.</p>
+              <p>Shoppers can browse collections, search for a specific item and narrow the results by price or availability. A wishlist keeps favourite pieces together while they compare options.</p>
+              <p>When they are ready to order, shoppers can review their cart, enter delivery details and choose cash on delivery. Their account keeps an order history so they can follow each purchase.</p>
             </template>
           </article>
 
@@ -367,9 +364,9 @@
               </div>
             </div>
             <template data-image="assets/images/shelf_view.webp" data-repo="ShelfSpace">
-              <p>ShelfSpace is a full-stack web application for running a real bookstore: a polished customer storefront (browsing, search, cart, checkout, order tracking, returns and reviews) backed by a serious admin platform (analytics dashboard, catalog &amp; inventory management, order fulfilment, return decisions, coupons, users, audit trail).</p>
-              <p>It began life as a terminal-based Python/MySQL school project and has been completely rebuilt as a professional web product — the original business rules (order windows, return/replacement policies, email notifications, PDF invoices) were preserved and massively expanded.</p>
-              <ul><li><strong>Discovery</strong> — landing page with featured books, best sellers and new arrivals; category and author browsing; full-text search across title, author, ISBN, publisher and description</li><li><strong>Filters &amp; sorting</strong> — category, author, price range, rating, availability; sort by popularity, newest, price, rating or title; pagination</li><li><strong>Book pages</strong> — rich detail view with cover, metadata, stock status, related books and reviews</li><li><strong>Cart</strong> — server-backed cart with live stock validation, coupon codes, and a guest cart kept in localStorage that merges into your account at sign-in (reviewable in the cart page before you sign in)</li><li><strong>Wishlist</strong> — save books, move them to the cart later</li><li><strong>Checkout</strong> — saved address book, COD / mock card / mock UPI payments, order notes, coupons</li><li><strong>Orders</strong> — order history, six-step live status timeline, cancellation with restock &amp; refund, PDF invoice download</li><li><strong>Returns &amp; replacements</strong> — self-service requests within the configurable return window, with full status tracking and admin decisions</li><li><strong>Reviews</strong> — verified-purchase-only ratings that feed aggregate book scores</li><li><strong>Account</strong> — profile, addresses, notification centre, password change, my reviews</li><li><strong>Notifications</strong> — in-app notification centre for every order and return event</li></ul>
+              <p>Shelf Space brings the customer storefront and the daily operations of a bookstore into one application. Readers can find books while staff manage the catalogue, inventory and orders.</p>
+              <p>A reader can search by title, author or ISBN, check availability and place an order. Their account lets them track delivery, request a return and review a purchase.</p>
+              <p>The staff dashboard connects each order to stock levels and customer records. Store managers can review sales, handle replacement requests and issue invoices using the same order information.</p>
             </template>
           </article>
 
@@ -398,8 +395,9 @@
               </div>
             </div>
             <template data-image="assets/images/auronai_view.webp" data-repo="AuronAI">
-              <p>Auron AI is a modern, privacy-friendly, local-first AI assistant that runs entirely on your machine. It uses locally hosted open-weight language models through Ollama, ensuring your conversations never leave your device. Sign in, pick any model installed in your local Ollama, and chat — responses stream in real time over Server-Sent Events while the full conversation is persisted to a local SQLite database.</p>
-              <ul><li><strong>Local-first architecture</strong> — all AI inference runs locally via Ollama: no API keys, no cloud calls, no telemetry, no remote fonts or CDNs</li><li><strong>Real-time streaming</strong> — responses stream token-by-token over SSE with requestAnimationFrame batching, a blinking cursor, and a working stop button that preserves partial output</li><li><strong>Conversation management</strong> — persistent history with server-side search across titles and message content, pin, rename, archive/restore, single and bulk delete with typed confirmation</li><li><strong>Auto-titling</strong> — the first exchange generates a descriptive conversation title</li><li><strong>Accounts &amp; sessions</strong> — local accounts with Argon2id password hashing, opaque HttpOnly session cookies, session listing/revocation, and password-confirmed account deletion</li><li><strong>Markdown that renders properly</strong> — sanitized GFM with headings, lists, tables, blockquotes, and syntax-highlighted code blocks with per-block copy buttons</li><li><strong>Themes</strong> — light, dark, and system-follow, applied pre-paint from design tokens</li><li><strong>Responsive</strong> — sidebar collapses to an icon rail on desktop and a drawer on mobile; verified from 1440px down to 390px with zero horizontal overflow</li><li><strong>Keyboard support</strong> — ⌘/Ctrl+K to search, ⌘/Ctrl+N for a new chat, Escape to close overlays, full dialog focus trapping, reduced-motion support</li></ul>
+              <p>Auron AI lets people run a conversational assistant on their own computer. It connects a familiar chat interface to language models hosted locally through Ollama.</p>
+              <p>Users can choose an installed model, start a conversation and see the reply appear as the model generates it. They can revisit earlier conversations and adjust their settings for different tasks.</p>
+              <p>The application handles model inference on the device. This gives users control over where their conversations are processed and which models they run, without requiring a cloud AI subscription.</p>
             </template>
           </article>
 
@@ -422,8 +420,9 @@
               </div>
             </div>
             <template data-image="assets/images/eventraos_view.webp" data-repo="EventraOS">
-              <p>One platform to travel, stay, move &amp; celebrate. EventraOS is a full-stack, OTA-style (Online Travel Agency) booking platform covering nine service verticals — hotels, flights, trains, buses, venues, car rentals, activities, transfers and holiday packages — built as a Laravel API plus a React + TypeScript SPA, with dedicated workspaces for customers, travel agents and administrators.</p>
-              <ul><li>Search nine inventory verticals through one provider-abstraction layer (a seeded demo provider ships for all nine services, generating rolling 30–45-day inventory).</li><li>Combine any mix of services into a single cart and check out once.</li><li>Pay through a pluggable payment engine (a fully working demo gateway auto-captures and confirms).</li><li>Manage bookings afterwards: vouchers, invoices, cancellation, reschedule, refunds — as a customer, an agent booking on behalf of clients, or an administrator.</li></ul>
+              <p>Eventra OS helps travellers and event organisers plan bookings across nine services, including flights, hotels, trains, venues and local transport.</p>
+              <p>A traveller can compare available dates, choose a flight, add accommodation and arrange a transfer in the same cart. Each service has its own filters, so the search reflects the details that matter for that booking.</p>
+              <p>Customers, travel agents and administrators have separate workspaces for managing reservations. The demo uses simulated inventory and payments so users can explore the booking process without making real purchases.</p>
             </template>
           </article>
 
@@ -446,9 +445,9 @@
               </div>
             </div>
             <template data-image="assets/images/fusionbanking_view.webp" data-repo="FusionBanking">
-              <p>A full-stack digital banking demo platform: a public marketing site, a multi-step account-opening flow with KYC, a two-factor customer NetBanking area, and a role-based admin portal — built with Laravel 11 (API) and React 18 + TypeScript (SPA).</p>
-              <p>The application is a demo/development platform. It implements realistic banking workflows (applications, transfers, fixed deposits, loan review) against a seeded local database — it is not connected to any real money movement.</p>
-              <ul><li><strong>Dashboard</strong> — primary account card (masked number, IFSC, available balance), quick stats (total balance, month-to-date sent/received, active products), quick actions, and recent transactions</li><li><strong>Send money</strong> — three-step wizard (details → review → OTP verification) with recipient account validation against the bank's own accounts</li><li><strong>Transactions</strong> — server-side search, type/direction/date/amount filters, sorting, and pagination against GET /customer/transactions</li><li><strong>Statements</strong> — date-range statement generation with download</li><li><strong>Loans / Fixed deposits</strong> — product catalogue, applications, EMI calculation, FD creation and premature closure (with confirmation dialogs)</li><li><strong>Security center</strong> — security events and session management</li><li><strong>Profile, notifications, support</strong> — profile editing, notification inbox, and a ticketed support center</li></ul>
+              <p>Fusion Banking demonstrates how customers and bank staff interact throughout the life of an account, from the initial application to everyday transactions.</p>
+              <p>Applicants can submit identity details and track their application. Once an account is active, customers can sign in with two-factor authentication, review balances, transfer funds and explore fixed deposits.</p>
+              <p>Staff use a separate workspace to review applications and manage banking requests according to their roles. The platform uses sample accounts and simulated transactions, so the entire process can be explored without moving real money.</p>
             </template>
           </article>
 
@@ -471,9 +470,9 @@
               </div>
             </div>
             <template data-image="assets/images/lumasearch_view.webp" data-repo="LumaSearch">
-              <p>A production-grade, open-source, self-hostable next-generation search engine. Fully self-contained — pure Node.js + SQLite. No Docker, no Redis, no Elasticsearch required.</p>
-              <p>LumaSearch uses SQLite FTS5 with BM25 scoring to rank results. Field-weighted retrieval boosts title matches above body matches. Results include highlighted snippets with &lt;mark&gt; tags around matching terms.</p>
-              <ul><li><strong>Search API</strong> — POST /api/v1/search with BM25 ranking, field boosts, operators, facets</li><li><strong>AI Answers</strong> — POST /api/v1/answer with citations (optional, needs LLM key)</li><li><strong>Crawler</strong> — POST /api/v1/crawl/jobs with robots.txt, SSRF protection, dedup</li><li><strong>Health checks</strong> — GET /health/ready, GET /health/live</li><li><strong>Prometheus metrics</strong> — GET /metrics</li></ul>
+              <p>Luma Search lets teams build and host a search engine for their own collection of web pages. It combines crawling, indexing and retrieval in a single application.</p>
+              <p>Users can search by keyword, refine results with filters and read highlighted excerpts before opening a page. The ranking system gives matches in page titles more weight than matches in body text.</p>
+              <p>The search index runs on SQLite, which keeps the core setup compact. Teams can also connect a language model to generate answers with citations to the indexed pages.</p>
             </template>
           </article>
 
@@ -496,9 +495,9 @@
               </div>
             </div>
             <template data-image="assets/images/zyncroerp_view.webp" data-repo="ZyncroERP">
-              <p>A production-minded school/academy ERP for the management of students, faculty, franchises and corporate employees. Built with Laravel 12 (REST API) and React 19 + Vite 7 (SPA), covering the complete lifecycle from admissions through certificates, with role-scoped dashboards, mandatory two-step authentication and an internal payment ledger.</p>
-              <p>Zyncro ERP unifies the day-to-day operations of an educational organization:</p>
-              <ul><li><strong>Admissions &amp; enrollment</strong> — student self-enrollment or admin-created enrollments with an admin-verified payment-proof workflow.</li><li><strong>Learning operations</strong> — study materials, online classes, QR attendance, assignments, exams, admit cards, results and certificates.</li><li><strong>People management</strong> — five distinct roles with server-enforced, completely separated data scopes.</li><li><strong>Financial operations</strong> — an internal payment ledger (separate database), student fee tracking, franchise revenue/commission and faculty payouts. No external gateway.</li><li><strong>Internal communications</strong> — queued bulk email, email logs and audience-scoped student notices.</li><li><strong>Certificates</strong> — verifiable student and corporate certificates with public URLs and locally generated QR codes.</li></ul>
+              <p>Zyncro ERP helps schools and academies manage the student journey from admission to certification. Students, teachers and administrators each have a workspace suited to their responsibilities.</p>
+              <p>Students can enrol, submit payment details and access study materials. Teachers can organise online classes, record attendance using QR codes, assign coursework and manage examinations.</p>
+              <p>Administrators can verify payment records and follow enrolments across branches. Keeping academic activity and financial records connected helps staff check a student’s progress without piecing together information from separate systems.</p>
             </template>
           </article>
 
@@ -521,10 +520,9 @@
               </div>
             </div>
             <template data-image="assets/images/agentos_view.webp" data-repo="AgentOS">
-              <p>AgentOS is an enterprise infrastructure platform for registering, deploying, executing, monitoring, securing, evaluating and governing AI agents — treating every agent like an enterprise software workload, with an identity, a version, a deployment, permissions, a resource budget, execution history and an operational lifecycle.</p>
-              <p>Organizations deploy AI agents across departments — different LLM providers, internal APIs, databases, MCP servers, autonomous runs. Without a centralized platform this produces:</p>
-              <ul><li>Fragmented agent management and inconsistent access control</li><li>Uncontrolled model expenditure</li><li>Limited execution observability and poor failure investigation</li><li>Version drift: silently modified prompts with no deployment history</li><li>Credential sprawl and no accountability</li></ul>
-              <p>AgentOS provides the unified operating layer: a Go control plane (registry, auth, governance, budgets), a Python execution plane (durable agent runtime), and an operational dashboard (Next.js) with full execution observability.</p>
+              <p>Agent OS gives engineering teams a central place to register, deploy and monitor AI agents. Each agent has an identity, a version history and a record of its activity.</p>
+              <p>Teams can define which tools an agent may use, set spending limits and inspect individual runs. When a task fails, they can trace the execution and identify which version was active.</p>
+              <p>The platform separates administration from execution. A Go service manages access and policies, while a Python runtime handles agent tasks and reports their progress to the dashboard.</p>
             </template>
           </article>
 
@@ -547,9 +545,9 @@
               </div>
             </div>
             <template data-image="assets/images/dataatlas_view.webp" data-repo="DataAtlas">
-              <p>DataAtlas is an enterprise data intelligence platform that continuously discovers, catalogs, profiles, monitors and governs an organization's data assets. It provides a single, continuously updated intelligence layer that understands your data ecosystem — where every dataset lives, what it contains, who owns it, where it came from, how fresh it is, and whether it can be trusted.</p>
-              <p>Modern enterprises spread data across PostgreSQL databases, data warehouses, object storage, CSV/Parquet files, dbt projects, ETL pipelines and BI dashboards. Nobody can answer basic questions anymore: Which datasets exist? Which columns contain sensitive information? What breaks if this table changes? Why is this dashboard wrong? DataAtlas answers those questions with evidence, not guesswork.</p>
-              <ul><li><strong>Metadata-first</strong> — never copy customer data; ingest structure, not rows.</li><li><strong>Connector-driven</strong> — multiple external systems through one uniform contract.</li><li><strong>Event-driven</strong> — durable job queues with explicit acknowledgement.</li><li><strong>Graph-oriented</strong> — datasets, jobs and columns as a traversable dependency graph.</li><li><strong>Quality-aware</strong> — validation as a first-class, executable capability.</li><li><strong>Observability-focused</strong> — pipeline runs, freshness and quality monitored continuously from evidence.</li><li><strong>Governance-oriented</strong> — ownership, classification, glossary and audit.</li><li><strong>Tenant-isolated</strong> — every organization-owned row is RLS-protected.</li><li><strong>Evidence-based</strong> — never claim reliability without observations; a scan time is never presented as a data freshness fact.</li></ul>
+              <p>Data Atlas helps teams discover what data they have, where it comes from and which applications depend on it. It brings databases, files and data pipelines into a shared catalogue.</p>
+              <p>An analyst can find a dataset, inspect its structure and follow the connections between source columns, processing jobs and downstream reports. These relationships help reveal which reports a proposed change might affect.</p>
+              <p>The platform also tracks quality checks, pipeline activity and freshness. Teams can use that evidence to investigate a delayed report and identify who owns the underlying data.</p>
             </template>
           </article>
 
@@ -572,9 +570,9 @@
               </div>
             </div>
             <template data-image="assets/images/veylo_view.webp" data-repo="Veylo">
-              <p>A private, real-time communication platform. Independent people register, discover one another, and exchange persistent messages instantly — with delivery/read receipts, presence, typing indicators, groups, media sharing and multi-device sync. Everything runs on your machine.</p>
-              <p>Discovery &amp; contacts</p><ul><li>Find people by @username, display name, email or (verified) phone — honoring each user's privacy settings</li><li>Contact requests with mutual auto-accept, contact management, blocking</li></ul>
-              <p>Messaging</p><ul><li>Direct conversations (duplicate-safe) and groups with owner/admin/member roles</li><li>Persistent, server-ordered messages with idempotent sends (safe retries)</li><li>Live delivery: typing indicators, presence, delivery and read receipts</li><li>Replies, reactions, editing (within a configurable window), deletion, message search</li><li>Cursor-paginated history that survives refresh, reconnection and restarts</li></ul>
+              <p>Veylo gives people a private space for direct messages and group conversations, with chat history that stays in sync across devices.</p>
+              <p>Users can find contacts through a username or other permitted profile details, send a contact request and start a conversation. Messages support photos, documents and voice notes alongside text.</p>
+              <p>Typing indicators and delivery receipts show what is happening in a conversation. The server keeps messages in order and recognises repeated sends, helping prevent duplicate messages when a device retries after a connection drops.</p>
             </template>
           </article>
 
@@ -597,9 +595,9 @@
               </div>
             </div>
             <template data-image="assets/images/chatwrapped_view.webp" data-repo="ChatWrapped">
-              <p>A privacy-first conversation analytics and storytelling tool. Import the official WhatsApp TXT export or Telegram Desktop JSON export and ChatWrapped turns it into:</p>
-              <ul><li><strong>Accurate, documented statistics</strong> — message totals and shares, words and characters (grapheme-safe), activity heatmap, monthly/daily trends, weekday rhythm, response times (with a published burst rule), emoji and signature-word rankings, records and evidence-based awards.</li><li><strong>A personalized story</strong> — an adaptive sequence of 8–15 slides built from your real numbers, in nine distinct visual themes.</li><li><strong>Share Card Studio</strong> — high-resolution cards at exact export sizes (1080×1920, 1080×1350, 1080×1080, 1200×630), individually or as a complete recap ZIP, with anonymization, custom captions and a removable attribution.</li><li><strong>Conversation comparison</strong> — analyze several chats in one session and compare them side by side, honestly.</li><li><strong>Privacy Center</strong> — session controls, opt-in local recap summaries (aggregate stats only), clear deletion controls.</li></ul>
-              <p>No account. No upload. No tracking. No backend. Works offline after the first visit.</p>
+              <p>Chat Wrapped turns exported WhatsApp and Telegram conversations into a visual recap of how people communicate over time. The analysis runs directly in the browser.</p>
+              <p>Users can import a chat, explore activity by day and hour, and see how participation changes over time. The recap also highlights commonly used emoji, response patterns and each person’s share of the conversation.</p>
+              <p>Users can compare multiple chats during the same session and choose whether to save a summary locally. The original messages stay on the device throughout the analysis.</p>
             </template>
           </article>
 
@@ -622,9 +620,9 @@
               </div>
             </div>
             <template data-image="assets/images/biteorbit_view.webp" data-repo="BiteOrbit">
-              <p>Great food. Great local places. Right to your door. A full-stack, multi-sided food ordering platform: customer storefront, restaurant partner console, delivery-partner app and platform administration — with a real Go backend, PostgreSQL persistence and an honest local demo dataset.</p>
-              <p>Status: local demo build. Everything runs on your machine with synthetic data (the demo city of Bitepur), simulated payments, fake SMS and captured email. No real orders are fulfilled and no real money moves.</p>
-              <ul><li>Four Next.js apps (App Router, TypeScript, Tailwind CSS v4) share @biteorbit/ui (design system) and @biteorbit/api-client (typed API access).</li><li><strong>Go API</strong> — single module at services/api: chi-free stdlib router with a central route registry that generates the OpenAPI document (a test fails CI when a served route is undocumented).</li><li>PostgreSQL is the source of truth: 56+ tables, explicit FKs/checks, embedded sequential migrations (internal/migrations/.sql).</li><li><strong>Integer paise everywhere</strong> — the pricing engine (internal/pricing) computes every quote with integer math and documented half-up rounding; orders freeze a full pricing snapshot so rule changes never alter history.</li><li><strong>Transactional outbox</strong> — state changes and their events commit atomically; the dispatcher fans out to notification workers and the dispatch engine with retry/backoff/dead-letter.</li><li><strong>State machine</strong> — the order lifecycle (placed → confirmed → preparing → ready → rider_assigned → picked_up → on_the_way → delivered, plus rejected/cancelled/delivery_failed) is guarded by conditional UPDATE … WHERE status = expected and every transition appends an immutable order_events row.</li></ul>
+              <p>Bite Orbit demonstrates how a food order moves between a customer, a restaurant and a delivery partner. Each participant has a dedicated application connected to the same ordering system.</p>
+              <p>Customers can browse local restaurants, choose dishes and place an order. Restaurant staff can manage incoming requests, while delivery partners follow the order through pickup and delivery.</p>
+              <p>A separate administration workspace gives operators a view of the platform. The demo uses a fictional city, sample restaurants and simulated payments so users can explore the full journey without placing a real order.</p>
             </template>
           </article>
 
@@ -647,9 +645,9 @@
               </div>
             </div>
             <template data-image="assets/images/promptshield_view.webp" data-repo="PromptShield">
-              <p>PromptShield helps you inspect AI prompts before you send them. It flags potential personal data, financial identifiers, secrets, internal/confidential content, and prompt-risk indicators — then lets you redact, pseudonymize, or replace exactly what you choose, review a before/after diff, and copy or download a safer version.</p>
-              <p>Everything runs in your browser. There is no backend, no account system, no analytics, and no AI service: prompt text is analyzed by a Web Worker on your device and is never transmitted by the application.</p>
-              <p>PromptShield scans text in your browser and suggests potential sensitive information and risk indicators. Detection is heuristic: it can miss sensitive content and flag harmless text. Review every change before sharing. PromptShield does not guarantee that a prompt is anonymous, secure, or resistant to prompt injection.</p>
+              <p>Prompt Shield helps people review an AI prompt for sensitive information before sharing it with a model. It checks for personal details, financial identifiers, credentials and confidential material.</p>
+              <p>Users can inspect each flagged passage and decide whether to remove it, replace it with a placeholder or keep the original wording. They can then review the revised prompt before copying it.</p>
+              <p>The checks run locally in the browser. Because detection rules can miss sensitive details or flag harmless text, users retain control over every suggested change.</p>
             </template>
           </article>
 
@@ -672,9 +670,9 @@
               </div>
             </div>
             <template data-image="assets/images/bugsnap_view.webp" data-repo="BugSnap">
-              <p>BugSnap turns a screenshot, reproduction steps and optional diagnostics into a clear, shareable bug report — without uploading anything to a BugSnap server. There is no server, no account and no analytics: the app is a static site that runs entirely in your browser tab.</p>
-              <ul><li>QA engineers writing reproducible, annotated defect reports.</li><li>Developers filing issues for teammates with the exact context needed to reproduce.</li><li>Product managers and designers documenting UI problems with visual evidence.</li><li>Students and open-source contributors preparing well-structured GitHub issues.</li><li>Support engineers collecting customer-reported problems without shipping customer data to a third party.</li></ul>
-              <ul><li><strong>Guided report builder</strong> — title, description, type, severity, priority, status, area, expected/actual results, frequency, regression flag, preconditions, labels and assignee (free text, no tracker integration).</li><li><strong>Reproduction steps</strong> — ordered, editable, renumber automatically, support prerequisites, observed results and evidence attachment, plus an editable quick template.</li><li><strong>Evidence intake</strong> — upload, drag-and-drop, clipboard paste, and explicit getDisplayMedia screen capture with immediate stream teardown and full error handling.</li><li><strong>Annotation studio</strong> — arrow, rectangle, ellipse, freehand pen, text label, numbered marker and opaque redaction on a scalable canvas with undo/redo, zoom/pan, keyboard shortcuts and non-destructive JSON annotations.</li><li><strong>Environment snapshot</strong> — local feature detection with honest "detected / browser-reported" labels; every field is opt-in, including the user-agent string.</li><li><strong>Diagnostics</strong> — paste or import console logs; scan with 14 deterministic detector categories plus validated custom rules; import HAR files for a hostname-only summary with a confirmed, sanitized export path.</li><li><strong>Redaction engine</strong> — findings with line/column, masked previews, per-finding redact/ignore, manual selection redaction, and replacements applied to the export data itself.</li><li><strong>Exports</strong> — Markdown, versioned JSON, flattened PNG evidence, ZIP bundle with README, and GitHub/Jira/Linear clipboard templates (no live integrations).</li><li><strong>Optional local drafts</strong> — IndexedDB persistence strictly behind explicit opt-in, with disable-and-delete semantics.</li><li><strong>Privacy center</strong> — a precise map of what lives in memory, IndexedDB and exports, plus clear-data actions.</li></ul>
+              <p>Bug Snap helps testers and developers turn a screenshot into a bug report that another person can reproduce. It combines visual evidence, reproduction steps and optional diagnostic details.</p>
+              <p>A tester can highlight the affected area, describe the steps that led to the issue and compare the expected result with what actually happened. They can also review sensitive details before sharing the report.</p>
+              <p>The application prepares the report in the browser. Users can export the annotated image, download a bundle of evidence or copy a formatted report into their issue tracker.</p>
             </template>
           </article>
         </div>
@@ -876,7 +874,28 @@
   <script>
     (() => {
       const modal = document.getElementById("project-preview");
-      const photo = modal.querySelector("img");
+      // A fresh node prevents a previous bitmap from remaining visible during loading.
+      function showImage(card, path, name) {
+        const cover = card.querySelector(".project-media img");
+        const placeholder = new Image(1652, 1000);
+        placeholder.alt = name + " project cover";
+        placeholder.src = cover.currentSrc || cover.src;
+        modal.querySelector("img").replaceWith(placeholder);
+
+        const preview = new Image(1652, 1000);
+        preview.alt = name + " project preview";
+        preview.decoding = "async";
+        preview.src = path;
+        const reveal = () => {
+          // A later opening replaces the placeholder, invalidating this request.
+          if (modal.open && modal.contains(placeholder)) placeholder.replaceWith(preview);
+        };
+        if (preview.decode) {
+          preview.decode().then(reveal, () => { /* Keep this project's cover on failure. */ });
+        } else {
+          preview.onload = reveal;
+        }
+      }
       const copy = modal.querySelector(".preview-copy");
       const close = () => modal.close();
       let opener, outside = false;
@@ -889,14 +908,7 @@
             modal.querySelector("h2").textContent = name;
             modal.querySelector(".preview-sub").textContent = card.querySelector("h3 span").textContent;
             modal.querySelector("#preview-description").replaceChildren(details.content.cloneNode(true));
-            photo.alt = name + " project preview";
-            photo.style.backgroundImage = "url(" + card.querySelector(".project-media img").currentSrc + ")";
-            photo.onload = () => { photo.style.backgroundImage = ""; };
-            photo.onerror = () => {
-              photo.onerror = null;
-              photo.src = card.querySelector(".project-media img").src;
-            };
-            photo.src = details.dataset.image;
+            showImage(card, details.dataset.image, name);
             modal.showModal();
             copy.scrollTop = 0;
             window.gtag?.("event", "project_view", { project: details.dataset.repo });
