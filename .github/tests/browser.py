@@ -44,6 +44,9 @@ with sync_playwright() as pw:
     p.emulate_media(reduced_motion="no-preference")
     p.set_viewport_size({"width":1440,"height":900})
     p.goto("http://127.0.0.1:8100/")
-    p.wait_for_function("document.querySelector('.code-body').textContent.length>5 && [...document.querySelectorAll('[data-count]')].every(el=>el.textContent===el.dataset.count)")
+    p.locator(".code-body").scroll_into_view_if_needed()
+    p.wait_for_function("document.querySelector('.code-body').textContent.length>5", timeout=15000)
+    p.locator(".hero-stats").scroll_into_view_if_needed()
+    p.wait_for_function("[...document.querySelectorAll('[data-count]')].every(el=>el.textContent===el.dataset.count)",timeout=15000)
     assert not errors,errors
     browser.close()

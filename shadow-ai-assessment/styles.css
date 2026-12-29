@@ -1,3 +1,21 @@
+@font-face {
+  font-family: "Inter";
+  font-display: swap;
+  font-weight: 400 700;
+  src: url("/assets/fonts/inter.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Space Grotesk";
+  font-display: swap;
+  font-weight: 500 700;
+  src: url("/assets/fonts/space-grotesk.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-display: swap;
+  font-weight: 400 500;
+  src: url("/assets/fonts/jetbrains-mono.woff2") format("woff2");
+}
 :root {
   --bg: #05060b;
   --bg-2: #090b13;

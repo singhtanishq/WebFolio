@@ -574,7 +574,19 @@
     const caret = document.createElement("span");
     caret.className = "type-caret small";
 
+    let waiting = false, visible = true;
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible && waiting) {
+        waiting = false;
+        typeCode();
+      }
+    }).observe(codeBody.parentElement);
     function typeCode() {
+      if (!visible) {
+        waiting = true;
+        return;
+      }
       if (line >= CODE.length) {
         setTimeout(() => {
           codeBody.innerHTML = "";
@@ -755,12 +767,10 @@
           const a = pts[i];
           const b = pts[j];
 
-          const d = Math.hypot(
-            a.x - b.x,
-            a.y - b.y
-          );
-
-          if (d < 130) {
+          const dx = a.x - b.x, dy = a.y - b.y;
+          const square = dx * dx + dy * dy;
+          if (square < 130 * 130) {
+            const d = Math.sqrt(square);
             const alpha =
               (1 - d / 130) * 0.32;
 
