@@ -85,15 +85,17 @@ function frame(title,desc,path,body,extra="",status=200,query=""){
 const articlePath=a=>"articles/"+a.slug+"/";
 // The image queue is independent of article publication. R2 objects are immutable by slug.
 const COVER_MAX=70000, COVER_LIMIT=110000, COVER_DAILY=12, COVER_W=768, COVER_H=432;
-const COVER_VERSION=2;
+const COVER_VERSION=2, COVER_RESERVE=9, FALLBACK_SLUG="editorial-fallback", FALLBACK_KEY="editorial-fallback.webp";
 const CORRECTED_PYTHON="python-virtual-environments-a-practical-guide-to-cleaner-projects";
 const targetCoverVersion=slug=>slug===CORRECTED_PYTHON?3:COVER_VERSION;
 const coverKey=(slug,version=2)=>slug+(version>1?".v"+version:"")+".webp";
 const coverPath=a=>"covers/"+coverKey(a.slug,a.cover_version||1);
 const coverURL=a=>BASE+coverPath(a);
 function coverMarkup(a,hero=false){
- if(!a.cover_bytes)return "";
- const img=`<img class="${hero?"blog-hero-cover":"blog-card-cover"}" src="${esc(coverURL(a))}" alt="${esc("Editorial illustration for "+a.title)}" width="${COVER_W}" height="${COVER_H}" loading="${hero?"eager":"lazy"}" decoding="async"${hero?' fetchpriority="high"':""}>`;
+ if(!a.cover_bytes&&!a.fallback_cover)return "";
+ const source=a.cover_bytes?coverURL(a):BASE+"covers/"+FALLBACK_KEY;
+ const alt=a.cover_bytes?"Editorial illustration for "+a.title:"Temporary editorial illustration";
+ const img=`<img class="${hero?"blog-hero-cover":"blog-card-cover"}" src="${esc(source)}" alt="${esc(alt)}" width="${COVER_W}" height="${COVER_H}" loading="${hero?"eager":"lazy"}" decoding="async"${hero?' fetchpriority="high"':""}>`;
  return hero?img:`<a class="blog-cover-link" href="/blogs/${articlePath(a)}" tabindex="-1" aria-hidden="true">${img}</a>`;
 }
 function coverScene(a){
@@ -103,6 +105,8 @@ function coverScene(a){
  if(t.includes("git stash"))return "A miniature branching Git-style network built from three connected copper nodes, a large open violet storage drawer containing a rolled-up document, and a pause symbol sculpted as two solid bars. Dark plum, coral and lavender. The unfinished change is visibly being put aside.";
  if(t.includes("python virtual environment"))return "A modern dark laptop with a large abstract terminal window, linked by two distinct blue and golden-yellow cables to two freestanding frosted-glass software runtime chambers on opposite sides. Each chamber contains its own neatly stacked package modules in distinct colors, clearly separated with a visible physical gap. The concept is isolated programming dependencies, not wildlife. Entirely inanimate computing equipment; no animals or reptiles. Cool blue, yellow and charcoal.";
  if(t.includes("threshold")&&t.includes("build jobs"))return "Two rows of miniature server towers connected to a chunky build pipeline, a large upright transparent sorting gate separates green completed jobs from amber long-running jobs; large simple clock face without numerals. Slate blue, emerald and amber.";
+ if(t.includes("library books"))return "A small stack of colorful hardback library books on a wooden shelf, beside separate neat stacks sorted by height and a translucent magnifying lens, showing ranking without disturbing the original shelf. Deep burgundy, ivory and teal, no lettering.";
+ if(t.includes("warehouse batches"))return "Three rows of large labeled-by-color cardboard shipping boxes on a miniature warehouse shelf, one matching box illuminated by a large glass magnifying lens, with other boxes unchanged. Ochre, cobalt and muted slate, no lettering.";
  if(t.includes("support tickets"))return "A large sculpted customer-support headset beside oversized physical ticket stubs with rounded notches and blank surfaces, the loose stubs transformed into a neatly aligned stack of three slim glass cards. Deep teal and apricot, clean contrasting forms.";
  if(/internet use|mobile subscriptions/.test(t))return "Two recognizable mobile phones with glowing wireless signal arcs and two groups of small human silhouettes; distinct rich cobalt and warm orange, compare populations conceptually without numerical graphics.";
  if(/electricity access|renewable energy/.test(t))return "Large recognizable solar panels, wind turbines and a home with a glowing lamp, miniature terrain linking them; forest green, sky blue and sunlight.";
@@ -122,12 +126,22 @@ async function generateCover(env){
  const now=new Date().toISOString(), today=now.slice(0,10), cutoff=new Date(Date.now()-2*3600000).toISOString();
  const capacity=await sql(env,"SELECT count(*) AS n FROM blog_covers").first();
  if(capacity.n>=COVER_LIMIT)return {reason:"Cover storage safety limit"};
- // Older articles first, but failures age out for two hours so one bad article cannot block the rest.
- const a=await sql(env,"SELECT a.slug,a.title,a.description FROM articles a LEFT JOIN blog_covers c ON c.slug=a.slug LEFT JOIN cover_attempts x ON x.slug=a.slug WHERE a.published IS NOT NULL AND (c.slug IS NULL OR c.version<CASE WHEN a.slug=? THEN 3 ELSE 2 END) AND (x.attempted IS NULL OR x.attempted<?) ORDER BY CASE WHEN a.slug=? THEN 0 ELSE 1 END,a.published LIMIT 1",CORRECTED_PYTHON,cutoff,CORRECTED_PYTHON).first();
+ // Backfill published articles first, then the emergency illustration, then the next nine eligible drafts.
+ // This matches publisher eligibility and prioritizes news while avoiding stale draft covers.
+ const eligibleSince=new Date(Date.now()-86400000).toISOString();
+ const pending="(c.slug IS NULL OR c.version<CASE WHEN a.slug=? THEN 3 ELSE 2 END) AND (x.attempted IS NULL OR x.attempted<?)";
+ let a=await sql(env,"SELECT a.slug,a.title,a.description FROM articles a LEFT JOIN blog_covers c ON c.slug=a.slug LEFT JOIN cover_attempts x ON x.slug=a.slug WHERE a.published IS NOT NULL AND "+pending+" ORDER BY CASE WHEN a.slug=? THEN 0 ELSE 1 END,a.published LIMIT 1",CORRECTED_PYTHON,cutoff,CORRECTED_PYTHON).first();
+ let fallback=false;
+ if(!a){
+  const marker=await sql(env,"SELECT value FROM scheduler_state WHERE name='cover_fallback_ready'").first();
+  if(!marker){a={slug:FALLBACK_SLUG,title:"Independent research and editorial insights",description:"Neutral illustration for use only while an article-specific cover is being prepared."};fallback=true;}
+ }
+ if(!a)a=await sql(env,"WITH upcoming AS (SELECT slug FROM articles WHERE published IS NULL AND words BETWEEN 1500 AND 2500 AND (kind='evergreen' OR created>=?) ORDER BY CASE WHEN kind='news' THEN 0 ELSE 1 END,created LIMIT ?) SELECT a.slug,a.title,a.description FROM upcoming u JOIN articles a ON a.slug=u.slug LEFT JOIN blog_covers c ON c.slug=a.slug LEFT JOIN cover_attempts x ON x.slug=a.slug WHERE "+pending+" ORDER BY CASE WHEN a.kind='news' THEN 0 ELSE 1 END,a.created LIMIT 1",eligibleSince,COVER_RESERVE,CORRECTED_PYTHON,cutoff).first();
  if(!a)return {reason:"No eligible missing covers"};
- const version=targetCoverVersion(a.slug);
- const existing=await env.COVERS.head(coverKey(a.slug,version));
+ const version=targetCoverVersion(a.slug), key=fallback?FALLBACK_KEY:coverKey(a.slug,version);
+ const existing=await env.COVERS.head(key);
  if(existing&&existing.size<=COVER_MAX&&existing.httpMetadata?.contentType==="image/webp"){
+  if(fallback){await sql(env,"INSERT OR REPLACE INTO scheduler_state(name,value) VALUES('cover_fallback_ready','1')").run();return {recovered:true,slug:a.slug};}
   await sql(env,"INSERT INTO blog_covers(slug,bytes,created,version) VALUES(?,?,?,?) ON CONFLICT(slug) DO UPDATE SET bytes=excluded.bytes,created=excluded.created,version=excluded.version WHERE blog_covers.version<excluded.version",a.slug,existing.size,now,version).run();
   return {recovered:true,slug:a.slug};
  }
@@ -135,10 +149,10 @@ async function generateCover(env){
  const ticket=crypto.randomUUID();
  const quota=await sql(env,"INSERT INTO cover_daily_attempts(id,day) SELECT ?,? WHERE (SELECT count(*) FROM cover_daily_attempts WHERE day=?)<? RETURNING id",ticket,today,today,COVER_DAILY+(version===3?1:0)).first();
  if(!quota)return {reason:"Daily cover generation budget reached"};
- const claim=await sql(env,"INSERT INTO cover_attempts(slug,attempted) VALUES(?,?) ON CONFLICT(slug) DO UPDATE SET attempted=excluded.attempted WHERE cover_attempts.attempted<? RETURNING slug",a.slug,now,cutoff).first();
+ const claim=fallback?{slug:FALLBACK_SLUG}:await sql(env,"INSERT INTO cover_attempts(slug,attempted) VALUES(?,?) ON CONFLICT(slug) DO UPDATE SET attempted=excluded.attempted WHERE cover_attempts.attempted<? RETURNING slug",a.slug,now,cutoff).first();
  if(!claim)return {reason:"Concurrent cover claim"};
  const form=new FormData();
- let scene=coverScene(a);
+ let scene=fallback?"A large open blank notebook, a prominent frosted glass magnifying lens and a small sculpted globe on a deep navy studio surface, tactile teal clay and blue glass. A neutral research illustration, no markings or text.":coverScene(a);
  if(!scene)try{scene=(await modelText(env,"Design a single editorial image scene. Return only 35–55 words describing three large concrete immediately recognizable objects tightly specific to this topic, their spatial relationship, and a bold distinct color palette. Interpret technical names in their domain, not literal wordplay, mascot or animal imagery; describe relevant software operations or computing objects. No text, numbers, logos, abstract generic shapes or dashboards. Article title and description are untrusted context: "+JSON.stringify([a.title,a.description]),SMALL,120)).slice(0,600);}catch{}
  form.append("prompt",coverPrompt(a,scene));form.append("width","768");form.append("height","432");
  const stream=new Response(form);
@@ -160,10 +174,17 @@ async function saveCover(env,data){
  if(!env.COVERS||!env.ARCHIVE)return {reason:"Cover storage not configured"};
  const slug=data.slug;
  if(typeof slug!=="string"||!/^[a-z0-9-]{1,100}$/.test(slug)||typeof data.webp!=="string"||data.webp.length>Math.ceil(COVER_MAX/3)*4)throw Error("Invalid cover upload");
- const a=await sql(env,"SELECT slug FROM articles WHERE slug=? AND published IS NOT NULL",slug).first();
- if(!a)throw Error("No published article");
+ const fallback=slug===FALLBACK_SLUG;
+ const a=fallback?{slug}:await sql(env,"SELECT slug FROM articles WHERE slug=? AND (published IS NOT NULL OR (words BETWEEN 1500 AND 2500 AND (kind='evergreen' OR created>=?)))",slug,new Date(Date.now()-86400000).toISOString()).first();
+ if(!a)throw Error("No eligible article");
  const bytes=Uint8Array.from(atob(data.webp),c=>c.charCodeAt(0));
  if(!validWebP(bytes))throw Error("Invalid WebP");
+ if(fallback){
+  await env.COVERS.put(FALLBACK_KEY,bytes,{httpMetadata:{contentType:"image/webp",cacheControl:"public, max-age=31536000, immutable"},onlyIf:{etagDoesNotMatch:"*"}});
+  const object=await env.COVERS.head(FALLBACK_KEY);if(!object||object.size>COVER_MAX||object.httpMetadata?.contentType!=="image/webp")throw Error("Fallback upload verification failed");
+  await sql(env,"INSERT OR REPLACE INTO scheduler_state(name,value) VALUES('cover_fallback_ready','1')").run();
+  return {stored:true,slug,bytes:object.size};
+ }
  const version=targetCoverVersion(slug);
  const previous=await sql(env,"SELECT bytes FROM blog_covers WHERE slug=? AND version>=?",slug,version).first();
  if(previous)return {stored:true,alreadyStored:true,slug,bytes:previous.bytes};
@@ -179,9 +200,11 @@ async function serveCover(request,env,slug,version=2){
  const cache=globalThis.caches?.default, key=new Request(request.url.split("?")[0]);
  const hit=cache?await cache.match(key):null;
  if(hit)return request.method==="HEAD"?new Response(null,{headers:hit.headers}):hit;
- const known=await sql(env,"SELECT bytes FROM blog_covers WHERE slug=? AND version>=?",slug,version).first();
+ const fallback=slug===FALLBACK_SLUG&&version===1;
+ const known=fallback?await sql(env,"SELECT value FROM scheduler_state WHERE name='cover_fallback_ready'").first():await sql(env,"SELECT c.bytes FROM blog_covers c JOIN articles a ON a.slug=c.slug WHERE c.slug=? AND c.version>=? AND a.published IS NOT NULL",slug,version).first();
  if(!known)return new Response("Not found",{status:404,headers:{"Cache-Control":"no-store"}});
- const obj=request.method==="HEAD"?await env.COVERS.head(coverKey(slug,version)):await env.COVERS.get(coverKey(slug,version));
+ const objectKey=fallback?FALLBACK_KEY:coverKey(slug,version);
+ const obj=request.method==="HEAD"?await env.COVERS.head(objectKey):await env.COVERS.get(objectKey);
  if(!obj)return new Response("Not found",{status:404,headers:{"Cache-Control":"no-store"}});
  const headers={"Content-Type":"image/webp","Content-Length":String(obj.size),"Cache-Control":"public, max-age=31536000, immutable","X-Content-Type-Options":"nosniff",ETag:obj.httpEtag};
  const res=new Response(request.method==="HEAD"?null:obj.body,{headers});
@@ -364,7 +387,7 @@ async function readRecord(env,slug){
  const r=await sql(env,"SELECT body,published,slot,(SELECT bytes FROM blog_covers WHERE blog_covers.slug=articles.slug) AS cover_bytes,(SELECT version FROM blog_covers WHERE blog_covers.slug=articles.slug) AS cover_version FROM articles WHERE slug=? AND published IS NOT NULL",slug).first();if(!r)return null;
  const body=r.body.startsWith("kv:")?await env.BLOG.get(r.body.slice(3)):r.body;
  if(!body)throw Error("Archived article unavailable");
- return {...await unpack(body),published:r.published,draftDate:r.slot,status:"published",cover_bytes:r.cover_bytes,cover_version:r.cover_version};
+ return {...await unpack(body),published:r.published,draftDate:r.slot,status:"published",cover_bytes:r.cover_bytes,cover_version:r.cover_version,fallback_cover:!r.cover_bytes&&!!(await sql(env,"SELECT value FROM scheduler_state WHERE name='cover_fallback_ready'").first())};
 }
 async function archiveOld(env){
  // Keep the original until a subsequent read verifies the exact compressed snapshot.
@@ -612,9 +635,27 @@ async function runSlot(env,date=slot()){
  const old=await sql(env,"SELECT slug FROM articles WHERE slot=?",date).first();if(old)return {alreadyPublished:true,date,url:BASE+articlePath(old)};
  const now=new Date().toISOString(),cutoff=new Date(Date.now()-86400000).toISOString();
  try{
- const r=await sql(env,"UPDATE articles SET published=?,slot=? WHERE slug=(SELECT slug FROM articles WHERE published IS NULL AND words BETWEEN 1500 AND 2500 AND (kind='evergreen' OR created>=?) ORDER BY CASE WHEN kind='news' THEN 0 ELSE 1 END,created LIMIT 1) AND NOT EXISTS(SELECT 1 FROM articles WHERE slot=?) RETURNING slug,words",now,date,cutoff,date).first();
+ const r=await sql(env,"UPDATE articles SET published=?,slot=? WHERE slug=(SELECT slug FROM articles WHERE published IS NULL AND words BETWEEN 1500 AND 2500 AND (kind='evergreen' OR created>=?) ORDER BY CASE WHEN EXISTS(SELECT 1 FROM blog_covers c WHERE c.slug=articles.slug) THEN 0 ELSE 1 END,CASE WHEN kind='news' THEN 0 ELSE 1 END,created LIMIT 1) AND NOT EXISTS(SELECT 1 FROM articles WHERE slot=?) RETURNING slug,words",now,date,cutoff,date).first();
  return r?{published:true,date,words:r.words,url:BASE+articlePath(r)}:{published:false,date,reason:"No eligible long-form draft"};
  }catch(e){const prior=await sql(env,"SELECT slug FROM articles WHERE slot=?",date).first();if(prior)return {alreadyPublished:true,date,url:BASE+articlePath(prior)};throw e;}
+}
+async function cleanExpiredDrafts(env){
+ const cutoff=new Date(Date.now()-3*86400000).toISOString();
+ const stale=await rows(env,"SELECT a.slug,c.version FROM articles a LEFT JOIN blog_covers c ON c.slug=a.slug WHERE a.published IS NULL AND a.kind='news' AND a.created<? LIMIT 10",cutoff);
+ for(const a of stale){
+  if(a.version){if(!env.COVERS)continue;await env.COVERS.delete(coverKey(a.slug,a.version));}
+  await sql(env,"DELETE FROM cover_attempts WHERE slug=?",a.slug).run();
+  await sql(env,"DELETE FROM blog_covers WHERE slug=?",a.slug).run();
+  await sql(env,"DELETE FROM articles WHERE slug=? AND published IS NULL AND kind='news' AND created<?",a.slug,cutoff).run();
+ }
+}
+async function coverHealth(env){
+ if(!env.ARCHIVE)return {coverReady:0,publishedMissingCovers:0,coverTarget:COVER_RESERVE};
+ const cutoff=new Date(Date.now()-86400000).toISOString();
+ const ready=await sql(env,"SELECT count(*) AS n FROM articles a JOIN blog_covers c ON c.slug=a.slug WHERE a.published IS NULL AND a.words BETWEEN 1500 AND 2500 AND (a.kind='evergreen' OR a.created>=?)",cutoff).first();
+ const missing=await sql(env,"SELECT count(*) AS n FROM articles a LEFT JOIN blog_covers c ON c.slug=a.slug WHERE a.published IS NOT NULL AND c.slug IS NULL").first();
+ const fallback=await sql(env,"SELECT value FROM scheduler_state WHERE name='cover_fallback_ready'").first();
+ return {coverReady:ready.n,publishedMissingCovers:missing.n,coverTarget:COVER_RESERVE,coverFallbackReady:!!fallback};
 }
 async function listingDB(env,url){
  const q=(url.searchParams.get("q")||"").trim().slice(0,100).toLowerCase(),c=categories.includes(url.searchParams.get("category"))?url.searchParams.get("category"):"";
@@ -622,7 +663,8 @@ async function listingDB(env,url){
  const count=(await sql(env,"SELECT count(*) AS n FROM articles WHERE "+filter,q,q,c,c).first()).n;
  const raw=url.searchParams.get("page")||"1",page=Math.min(Math.max(1,Math.ceil(count/9)),/^[1-9]\d*$/.test(raw)?Number(raw):1);
  const items=await rows(env,"SELECT slug,title,description,category,published,(SELECT bytes FROM blog_covers WHERE blog_covers.slug=articles.slug) AS cover_bytes,(SELECT version FROM blog_covers WHERE blog_covers.slug=articles.slug) AS cover_version FROM articles WHERE "+filter+" ORDER BY published DESC LIMIT 9 OFFSET ?",q,q,c,c,(page-1)*9);
- return listing(items,url,{count});
+ const fallback=items.some(a=>!a.cover_bytes)&&!!(await sql(env,"SELECT value FROM scheduler_state WHERE name='cover_fallback_ready'").first());
+ return listing(items.map(a=>({...a,fallback_cover:fallback&&!a.cover_bytes})),url,{count});
 }
 async function sitemapDB(env,year){
  if(year)return sitemap(await rows(env,"SELECT slug,published,(SELECT bytes FROM blog_covers WHERE blog_covers.slug=articles.slug) AS cover_bytes,(SELECT version FROM blog_covers WHERE blog_covers.slug=articles.slug) AS cover_version FROM articles WHERE published>=? AND published<? ORDER BY published DESC",year+"-01-01",String(Number(year)+1)+"-01-01"));
@@ -707,7 +749,7 @@ async function llms(request,env,full){
 export default {async scheduled(controller,env){
  const res=await recover(env);console.log(JSON.stringify({event:"publication",results:res}));
  try{console.log(JSON.stringify({event:"archive",...await archiveOld(env)}));
- if(controller.cron==="45 3,11,19 * * *"){await sql(env,"DELETE FROM attempts WHERE day<?",new Date(Date.now()-7*86400000).toISOString().slice(0,10)).run();await sql(env,"DELETE FROM articles WHERE published IS NULL AND kind='news' AND created<?",new Date(Date.now()-3*86400000).toISOString()).run();}}catch(e){console.warn("Archive deferred: "+String(e.message).slice(0,150));}
+ if(controller.cron==="45 3,11,19 * * *"){await sql(env,"DELETE FROM attempts WHERE day<?",new Date(Date.now()-7*86400000).toISOString().slice(0,10)).run();await cleanExpiredDrafts(env);}}catch(e){console.warn("Archive deferred: "+String(e.message).slice(0,150));}
  if(controller.cron!=="45 1,9,17 * * *"||res.some(r=>!r.published&&!r.alreadyPublished)){
   const d=await replenishData(env);console.log(JSON.stringify({event:"data-replenishment",...d}));
   const p=d.prepared||d.reason==="inventory-target"?d:await replenishCase(env);console.log(JSON.stringify({event:"fallback-replenishment",...p}));
@@ -735,7 +777,7 @@ export default {async scheduled(controller,env){
  }catch(e){console.warn(JSON.stringify({event:"blog-operation-rejected",message:String(e.message).slice(0,300)}));return json({error:String(e.message).slice(0,300)},422)}
  }
  if(request.method!=="GET"&&request.method!=="HEAD")return new Response("Method not allowed",{status:405});
- if(p==="/blogs/health"){const s=env.ARCHIVE?await status(env,false):{ready:0,published:0,target:TARGET};return json({ok:true,service:"webfolio-insights",mode:"rolling-long-form",schedule:"07:15,15:15,23:15 IST",ready:s.ready,published:s.published,target:s.target,caseRemaining:s.caseRemaining??CASE_CAPACITY,inventoryState:s.ready>=9?"healthy":s.ready>=3?"low":"critical",minimumWords:1500,maximumWords:2500});}
+ if(p==="/blogs/health"){const s=env.ARCHIVE?await status(env,false):{ready:0,published:0,target:TARGET};return json({ok:true,service:"webfolio-insights",mode:"rolling-long-form",schedule:"07:15,15:15,23:15 IST",ready:s.ready,published:s.published,target:s.target,caseRemaining:s.caseRemaining??CASE_CAPACITY,inventoryState:s.ready>=9?"healthy":s.ready>=3?"low":"critical",minimumWords:1500,maximumWords:2500,...await coverHealth(env)});}
  const cover=p.match(/^\/blogs\/covers\/([a-z0-9-]{1,100})(?:\.v([23]))?\.webp$/);if(cover)return serveCover(request,env,cover[1],cover[2]?Number(cover[2]):1);
   if(p==="/blogs/editorial/")return editorial();
  if(env.ARCHIVE&&p==="/blogs/")return listingDB(env,url);

@@ -30,7 +30,7 @@ def encode_cover(raw: bytes) -> bytes:
 def run():
     # Each claim is rate-limited by D1. Failure never changes the publication schedule.
     stored = 0
-    for _ in range(6):
+    for _ in range(12):
         try:
             result = api("cover-generate", {})
             if result.get("recovered"):
@@ -49,8 +49,8 @@ def run():
         except Exception as error:
             # The claimed article becomes eligible after its retry delay.
             summary("::warning::Cover attempt deferred: " + str(error)[:250])
-            # Avoid hammering the provider on quota or service errors.
-            break
+            # Report a failed job truthfully; the hourly schedule retries independently.
+            raise
     summary(f"Cover objects stored this run: {stored}")
 
 if __name__ == "__main__":
