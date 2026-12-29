@@ -280,3 +280,14 @@ test("every eight-hour boundary and preceding minute through 2126",async()=>{
   previous=key;
  }
 });
+test("unknown citations cannot be silently remapped to an official source",async()=>{
+ const correct="This paragraph has one specific, verifiable source and should be preserved by the citation check.";
+ const invalid="This different claim cites a nonexistent reference and must be removed as a whole from the response.";
+ const sources=[{id:"S1",text:correct}];
+ const env={AI:{run:async()=>({response:"## Output\n"+correct+" [S1]\n"+invalid+" [S1,S9]"})}};
+ for(const official of [true,false]){
+  const sections=await parseGeneratedPart(env,"prompt","model",sources,official);
+  assert.deepEqual(sections[0].paragraphs,[{text:correct,sources:["S1"]}]);
+ }
+ assert.throws(()=>parsePart("## Output\n"+invalid+" [S99]",["S1"],true),/Unknown/);
+});
