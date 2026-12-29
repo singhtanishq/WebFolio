@@ -10,7 +10,7 @@ permissions:
   contents: read
 jobs:
   quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -20,7 +20,7 @@ jobs:
           node --check analytics.js
           node --check script.js
           node --check shadow-ai-assessment/script.js
-          python3 -m pip install lxml==5.4.0
+          python3 -m pip install --only-binary=:all: lxml==6.0.2
           python3 .github/tests/metadata.py
       - if: github.event_name != 'schedule'
         run: |
