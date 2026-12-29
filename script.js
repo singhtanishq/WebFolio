@@ -1217,6 +1217,8 @@
               "0x4AAAAAAFG1lBQF-LFqkKP0",
 
             action: "contact",
+            appearance: "always",
+            size: "flexible",
 
             callback: (token) => {
               contactTurnstileToken =
@@ -1236,14 +1238,19 @@
   }
 
   if (form) {
-    if (window.turnstile) {
+    // Initialize even when an optimizer executes this script after window.load.
+    initContactTurnstile();
+    const turnstileLoader = document.querySelector('script[src*="challenges.cloudflare.com/turnstile/"]');
+    turnstileLoader?.addEventListener("load", initContactTurnstile, { once: true });
+    window.addEventListener("load", initContactTurnstile, { once: true });
+    const turnstileRetry = setInterval(() => {
+      if (contactTurnstileWidgetId !== null) {
+        clearInterval(turnstileRetry);
+        return;
+      }
       initContactTurnstile();
-    } else {
-      window.addEventListener(
-        "load",
-        initContactTurnstile
-      );
-    }
+    }, 500);
+    setTimeout(() => clearInterval(turnstileRetry), 30000);
 
     form.addEventListener(
       "submit",
