@@ -41,12 +41,14 @@ with sync_playwright() as pw:
                     assert p.locator(".tl-more").first.get_attribute("aria-expanded")=="true"
                 if path=="shadow-ai-assessment/": assert p.locator(".question").count()==12
         print("tested",w,errors,flush=True)
+    p.on("console",lambda msg: print(msg.text) if msg.type=="warning" else None)
     p.emulate_media(reduced_motion="no-preference")
     p.set_viewport_size({"width":1440,"height":900})
     p.goto("http://127.0.0.1:8100/")
-    p.locator(".code-body").scroll_into_view_if_needed()
+    p.evaluate("document.querySelector('.code-body').scrollIntoView({block: 'center', behavior: 'instant'})")
     p.wait_for_function("document.querySelector('.code-body').textContent.length>5", timeout=15000)
-    p.locator(".hero-stats").scroll_into_view_if_needed()
+    p.evaluate("document.querySelector('.hero-stats').scrollIntoView({block: 'center', behavior: 'instant'})")
+    print("Counters",p.locator("[data-count]").all_text_contents(),errors,flush=True)
     p.wait_for_function("[...document.querySelectorAll('[data-count]')].every(el=>el.textContent===el.dataset.count)",timeout=15000)
     assert not errors,errors
     browser.close()
