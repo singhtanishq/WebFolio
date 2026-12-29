@@ -291,3 +291,13 @@ test("unknown citations cannot be silently remapped to an official source",async
  }
  assert.throws(()=>parsePart("## Output\n"+invalid+" [S99]",["S1"],true),/Unknown/);
 });
+test("reject boilerplate, repeated openings and flattened code before review",async()=>{
+ const {checkEditorialStructure}=await import("./worker.mjs");
+ const section=(heading,text)=>({heading,paragraphs:[{text}]});
+ const prefix="Use a layered mapping to select a setting from environment values before falling back to the default configuration.";
+ assert.throws(()=>checkEditorialStructure([section("Example",prefix),section("Other",prefix+" Extra.")]),/opening/);
+ assert.throws(()=>checkEditorialStructure([section("Direct Answer and Relevant Date","example")]),/heading/);
+ assert.throws(()=>checkEditorialStructure([section("One","first"),section("One!","second")]),/heading/);
+ assert.throws(()=>checkEditorialStructure([section("Output","Example "+String.fromCharCode(96).repeat(3)+"python x = 1")]),/Unrenderable/);
+ checkEditorialStructure([section("Which mapping changes?",prefix),section("Looking up a missing key","A separate example.")]);
+});
