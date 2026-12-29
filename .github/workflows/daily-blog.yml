@@ -26,6 +26,7 @@ jobs:
       - name: Validate code
         run: |
           python3 -m py_compile blog-engine/daily.py
+          python3 blog-engine/discovery_test.py
           node --check blog-engine/worker.mjs
           node --test blog-engine/worker.test.mjs
       - name: Replenish and recover missed slots

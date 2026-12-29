@@ -1,32 +1,19 @@
 # WebFolio Insights
 
-The portfolio stays on GitHub Pages. Cloudflare Worker `webfolio-insights` serves only `tanishqsingh.in/blogs` and `tanishqsingh.in/blogs/*`, with KV namespace `webfolio-insights` and Workers AI binding `AI`. No new paid subscription or external AI key. The repository stores the Worker source and workflow; deploy the Worker through Cloudflare whenever its source changes (do not assume a Git push deploys it).
+Cloudflare Worker webfolio-insights serves /blogs/, the RSS feed, article sitemap, /llms.txt and /llms-full.txt. The rest of the portfolio stays on GitHub Pages. D1 stores articles, slot claims, queue cursors and image metadata. R2 stores WebP covers. KV holds verified compressed snapshots for older articles.
 
-## Daily pipeline
+## Schedule and recovery
 
-The workflow runs at 07:15 IST (01:45 UTC); GitHub scheduled jobs may be delayed. It discovers recent items from official and independent publisher RSS, Google Trends RSS for India/US/GB, and GDELT for discovery. It skips days without matching primary and independent evidence. Public primary article text is retrieved where available, independent articles use public feed excerpts. It never bypasses paywalls. The Worker calls Llama 3.3 70B twice at most (writer and reviewer), with a daily attempt key. Sources are treated as untrusted text; citations are restricted to supplied sources. All drafts require editorial release, as automated verification is not a guarantee.
+Cloudflare publishes at 01:45, 09:45 and 17:45 UTC (07:15, 15:15 and 23:15 India time). Unique slots and an atomic update prevent double publication. Every cron run checks a durable cursor and can catch up three missed slots. Recovery timestamps reflect actual publication time. The half-hour follow-up prioritizes recovery and leaves discovery time when stock is safe. The two-hour follow-up refills independently and cleans expired news.
 
-## Review and publish
+GitHub runs hourly at minute 20 UTC. It uses short-lived OIDC credentials from the main branch workflow. Fresh discovery has two attempts per eight-hour slot with space above the 30-draft safety target. Current events require primary and independent evidence. Official documentation, matched World Bank observations and tested JavaScript examples provide alternatives. The two extra places are a ceiling for normal discovery. Low stock enables emergency retries within the daily budget. Source checks, automated review and word limits do not guarantee accuracy or originality.
 
-1. Open [GitHub Actions](https://github.com/singhtanishq/WebFolio/actions/workflows/daily-blog.yml), open the latest Daily Insights run, and read the job summary. If the system skipped the day it does not publish.
-2. Read the actual linked sources and confirm every claim, title, date, and attribution.
-3. Run workflow manually using action=publish and the approved draft date (YYYY-MM-DD). This writes only the verified draft into the public index. A duplicate publication is rejected.
-4. Alternatively, a reviewed editorial approval commit may update `blog-engine/editorial-approval.json` with the exact draft date and original slug; this triggers a release on main after validation. The initial article uses this workflow with a source-checked headline and revised explanatory text.
-5. Review mode displays an existing draft; generate mode discovers a new one. Same-day attempts are limited, so retries after a failed generation may require the next day's run.
+The independent covers job handles published gaps first, then fallback artwork and upcoming drafts. It validates 768 by 432 WebP images under 70,000 bytes before R2 storage. Publication prefers covered posts, then news and documentation, then a different category. A temporary shared illustration protects the publishing schedule if custom generation lags.
 
-The GitHub OIDC access token must identify the exact repository ID, main branch, and daily-blog.yml workflow, with the dedicated audience. No persistent keys should be added to the public repository. Public GET routes cannot call AI or publish.
+## Operations
 
-## Site links
+Run node --test blog-engine/worker.test.mjs with Node 24 and python3 blog-engine/discovery_test.py. Deploy worker.mjs as an ES module retaining AI, ARCHIVE, BLOG and COVERS and all three crons. Pushes run Actions but do not deploy the Worker. Check /blogs/health, the daily workflow summary and python3 .github/tests/live.py after deployment. The site quality schedule runs every four hours.
 
-- https://tanishqsingh.in/blogs/
-- https://tanishqsingh.in/blogs/editorial/
-- https://tanishqsingh.in/blogs/feed.xml
-- https://tanishqsingh.in/blogs/sitemap.xml
+If a release misbehaves, roll back the Worker to the previous known-good version in Cloudflare, revert the corresponding Git commit, confirm all bindings and schedules, and re-run the workflow. Preserve the slot cursor and article rows. Verify feed, covers and discovery files. Never commit production exports or credentials. Before schema changes take a private D1 export and verify a restore into a separate database. Preserve R2 and KV objects separately. A code rollback cannot restore deleted data.
 
-## Zero-cost controls
-
-Keep Cloudflare on Workers Free, use only standard public GitHub-hosted runners, and never add billing or paid model providers. A single daily generation attempt and maximum two calls constrain usage. Free-plan quota exhaustion stops processing; the system skips rather than using a paid fallback. Monitor Cloudflare daily account-wide quota and Actions runs. The Worker and KV quotas are shared with other account workloads. No change was made to contact-api or the Shadow AI assessment.
-
-## Rollback
-
-Remove the two blog-only Worker routes to stop serving the blog. Revert the integration commit in GitHub to remove navigation and sitemap links. Disable the daily workflow if stopping generation; retain KV for recovery. Do not alter existing portfolio DNS or other API Workers.
+Monitor storage, AI and operation allowances, source availability, stale slots, cover gaps and repeated topics. The finite tutorial catalogue and data updates cannot promise indefinite publication. Older imported posts predate current length requirements.

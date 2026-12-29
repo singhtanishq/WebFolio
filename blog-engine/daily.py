@@ -296,7 +296,7 @@ def retry_api(action,payload):
 def attempt_ai(state):
     """Optional news and fresh-documentation path. A rejection never consumes the case inventory."""
     try:
-        evidence=choose(state["recent"]) if NOW.hour in (2,10,18) else []
+        evidence=choose(state["recent"]) if state.get("discoveryRemaining",2)==2 else []
         evergreen=not bool(evidence)
         topic=None
         if evergreen:
@@ -321,14 +321,14 @@ def automate():
     initial=state["ready"]
     target=state["target"]
     summary(f"Inventory before: {initial} / {target}")
-    if initial>=target:
-        summary("# Inventory target already satisfied")
-        return
+    # Worker slot state survives late, skipped or duplicated GitHub schedules.
+    # A first attempt can discover news. A second tries official documentation.
     accepted=0
-    # When safe, try fresh evidence at the first hourly run after each regular publication.
-    # Never let this optional path block the emergency inventory floor.
-    if initial>=9 and state.get("attemptsRemaining",0)>0 and (NOW.hour in (2,10,18) or state.get("caseRemaining",1)==0):
-        accepted+=int(attempt_ai(state))
+    if (initial >= 9 or state.get("caseRemaining")==0) and initial<state.get("discoveryLimit",target) and (state.get("discoveryRemaining",0)>0 or initial<9) and state.get("attemptsRemaining",0)>0:
+        accepted=int(attempt_ai(state))
+    if initial>=target:
+        summary("Safety reserve full. Fresh articles admitted this run: "+str(accepted))
+        return
     max_batch=min(8,target-initial)
     for i in range(max_batch):
         if accepted>=max_batch:break

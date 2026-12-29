@@ -22,3 +22,19 @@ assert url.encode() in get('llms.txt') and url.encode() in get('llms-full.txt')
 for page,cls in [('blogs/','blog-card-cover'),(url,'blog-hero-cover')]:
     src=html.fromstring(get(page)).xpath('//img[@class=$cls]/@src',cls=cls)[0]
     assert get(src)[8:12]==b'WEBP'
+# Allow brief delays at the slot boundary. Confirm real article-specific images.
+import json
+health=json.loads(get('blogs/health'))
+assert health['ready']>=9 and health['coverReady']>=3,health
+assert health['coverFallbackReady'] and not health['publishedMissingCovers'],health
+assert 'editorial-fallback' not in src,src
+recent=feed.findall('channel/item')[:3]
+assert len({entry.findtext('link') for entry in recent})==3
+for entry in recent:
+    page=html.fromstring(get(entry.findtext('link')))
+    post=next(json.loads(x) for x in page.xpath('//script[@type="application/ld+json"]/text()') if json.loads(x).get('@type')=='BlogPosting')
+    assert post['citation'] and all(link.startswith('https://') for link in post['citation'])
+    assert page.xpath('//a[@class="blog-source"]/@href')
+    assert post['image'].startswith(base+'blogs/covers/')
+    assert get(post['image'])[8:12]==b'WEBP'
+    assert 1500<=sum(len((p.text or "").split()) for p in page.xpath("//section/p"))<=2500

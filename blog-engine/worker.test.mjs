@@ -242,3 +242,41 @@ test("cover queue is limited, authenticated storage is idempotent, missing cover
  assert.equal((await serveCover(new Request("https://tanishqsingh.in/blogs/covers/private-draft.v2.webp"),env,"private-draft",2)).status,200);
  assert.equal(db.prepare("SELECT published FROM articles WHERE slug='older-uncovered'").get().published,null);
 });
+
+test("full safety queue leaves bounded discovery capacity and rotates covered topics",async()=>{
+ const {slot,generate,discoveryState}=await import("./worker.mjs");
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
+ const env={ARCHIVE,AI:{run:async()=>{throw Error("simulated model outage")}}};
+ const insert=db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?)");
+ for(let i=0;i<30;i++){
+   insert.run("test-"+i,"Test "+i,"demo",i===5?"Global Developments":"AI & Technology","evergreen","2026-12-01",1620,"[]","case:"+i,"{}");
+   db.prepare("INSERT INTO blog_covers(slug,bytes,created) VALUES(?,?,?)").run("test-"+i,12000,"2026-12-01");
+ }
+ const evidence={evergreen:true,sources:[{title:"Python environments",publisher:"Python",date:"2026-12-28",primary:true,url:"https://docs.python.org/3/library/venv.html",text:"official documentation ".repeat(50)}]};
+ for(const n of [2,1]){
+   assert.equal((await discoveryState(env)).discoveryRemaining,n);
+   await assert.rejects(generate(env,evidence),/simulated model outage/);
+ }
+ assert.equal((await discoveryState(env)).discoveryRemaining,0);
+ assert.equal((await generate(env,evidence)).prepared,false);
+ assert.equal((await status(env)).ready,30);
+ assert.match((await runSlot(env,"2026-12-30T07")).url,/test-0\/$/);
+ assert.match((await runSlot(env,"2026-12-30T15")).url,/test-5\/$/);
+ db.prepare("UPDATE articles SET kind='news',created=? WHERE slug='test-8'").run(new Date().toISOString());
+ assert.match((await runSlot(env,"2026-12-30T23")).url,/test-8\/$/);
+ db.prepare("DELETE FROM attempts").run();
+ db.prepare("INSERT INTO scheduler_state VALUES('fresh_slot',?)").run(slot());
+ assert.equal((await discoveryState(env)).discoveryRemaining,0);
+ db.close();
+});
+test("every eight-hour boundary and preceding minute through 2126",async()=>{
+ const {slot}=await import("./worker.mjs");
+ let previous;
+ for(let ms=Date.UTC(2026,11,30,1,45);ms<Date.UTC(2126,11,30,1,45);ms+=28800000){
+  const utc=new Date(ms), key=slot(utc);
+  assert.equal(key,utc.toISOString().slice(0,10)+"T"+({1:"07",9:"15",17:"23"})[utc.getUTCHours()]);
+  if(previous)assert.equal(slot(new Date(ms-60000)),previous);
+  previous=key;
+ }
+});
