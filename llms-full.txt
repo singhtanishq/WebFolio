@@ -65,3 +65,9 @@ It uses user-provided answers only. It does not constitute a penetration test, t
 - [Concise site guide](https://tanishqsingh.in/llms.txt)
 
 The live version of this file includes the latest ten published article texts and source links when available. Older articles remain accessible through the complete blog sitemap.
+
+## Project documentation
+
+- [Engineering notes for all 15 projects](https://tanishqsingh.in/project-notes.md) with implementation details and repository links.
+- [Privacy policy](https://tanishqsingh.in/assets/pdfs/privacy-policy.html)
+- [Terms](https://tanishqsingh.in/assets/pdfs/terms-of-service.html)

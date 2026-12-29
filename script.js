@@ -46,19 +46,26 @@
     let my = innerHeight / 2;
     let rx = mx;
     let ry = my;
+    let following = false;
 
     addEventListener("mousemove", (e) => {
+      if (!following) {
+        following = true;
+        requestAnimationFrame(loop);
+      }
       mx = e.clientX;
       my = e.clientY;
       cursorDot.style.transform = `translate(${mx}px, ${my}px) translate(-50%,-50%)`;
     });
 
-    (function loop() {
+    function loop() {
       rx += (mx - rx) * 0.16;
       ry += (my - ry) * 0.16;
       cursorRing.style.transform = `translate(${rx}px, ${ry}px) translate(-50%,-50%)`;
-      requestAnimationFrame(loop);
-    })();
+      following = Math.abs(mx - rx) + Math.abs(my - ry) > 0.1;
+      if (following) requestAnimationFrame(loop);
+    }
+    loop();
 
     const hoverSel =
       "a, button, [role='button'], input, textarea, label, .skill-chip, .subnav-chip";
@@ -206,6 +213,8 @@
       });
 
       closeDrawer();
+      if (!target.hasAttribute("tabindex")) target.tabIndex = -1;
+      target.focus({ preventScroll: true });
     });
   });
 
@@ -215,6 +224,7 @@
   function openDrawer() {
     if (!drawer) return;
 
+    drawer.inert = false;
     drawer.classList.add("open");
     burger.classList.add("active");
     burger.setAttribute("aria-expanded", "true");
@@ -224,6 +234,8 @@
   function closeDrawer() {
     if (!drawer) return;
 
+    if (drawer.contains(document.activeElement)) burger?.focus({preventScroll: true});
+    drawer.inert = true;
     drawer.classList.remove("open");
 
     if (burger) {
@@ -235,6 +247,18 @@
   }
 
   if (burger && drawer) {
+    drawer.inert = true;
+    $$(".m-panel", drawer).forEach(panel => panel.inert = true);
+    addEventListener("resize", () => {
+      if (!burger.offsetWidth && drawer.classList.contains("open")) closeDrawer();
+    });
+    addEventListener("keydown", e => {
+      if (e.key !== "Tab" || !drawer.classList.contains("open")) return;
+      const links = [burger, ...$$("a,button", drawer).filter(el => el.offsetWidth && !el.closest("[inert]"))];
+      const i = links.indexOf(document.activeElement);
+      e.preventDefault();
+      links[(i + (e.shiftKey ? -1 : 1) + links.length) % links.length].focus();
+    });
     burger.addEventListener("click", () =>
       drawer.classList.contains("open")
         ? closeDrawer()
@@ -257,6 +281,7 @@
       });
       if (!isOpen) group.classList.add("open");
       toggle.setAttribute("aria-expanded", String(!isOpen));
+      $$(".m-panel").forEach(panel => panel.inert = !panel.closest(".m-group").classList.contains("open"));
     });
   });
 
@@ -363,6 +388,7 @@
         parseInt(el.dataset.decimals || "0", 10)
       );
     } else {
+      el.textContent = "0";
       countObserver.observe(el);
     }
   });
@@ -785,19 +811,23 @@
       });
     }
 
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) {
+    let onscreen = true;
+    function syncAnimation() {
+      if (document.hidden || !onscreen) {
         cancelAnimationFrame(raf);
         raf = null;
       } else if (!raf) {
         raf = requestAnimationFrame(step);
       }
-    });
-
+    }
+    document.addEventListener("visibilitychange", syncAnimation);
+    new IntersectionObserver(([entry]) => {
+      onscreen = entry.isIntersecting;
+      syncAnimation();
+    }).observe(canvas);
     addEventListener("resize", resize);
-
     resize();
-    raf = requestAnimationFrame(step);
+    syncAnimation();
   })();
 
   const cmdk = $(".cmdk");
@@ -805,12 +835,20 @@
   if (cmdk) {
     const input = $(".cmdk-input", cmdk);
     const list = $(".cmdk-list", cmdk);
+    let previousFocus;
+    cmdk.inert = true;
+    list.id = "quick-results";
+    list.setAttribute("aria-label", "Matching pages");
+    input.setAttribute("role", "combobox");
+    input.setAttribute("aria-controls", list.id);
+    input.setAttribute("aria-expanded", "false");
+    input.setAttribute("aria-autocomplete", "list");
 
     const PAGES = [
       {
         label: "Home",
         path: "/",
-        href: "index.html",
+        href: "/",
       },
       {
         label: "About Me",
@@ -909,6 +947,7 @@
 
       active = 0;
 
+      input.removeAttribute("aria-activedescendant");
       if (!items.length) {
         list.innerHTML =
           `<div class="cmdk-empty">No results — try “projects” or “contact”.</div>`;
@@ -921,12 +960,13 @@
           (p, i) => `
           <div class="cmdk-item ${
             i === active ? "active" : ""
-          }" data-href="${p.href}" role="option">
+          }" data-href="${p.href}" role="option" id="quick-${i}" aria-selected="${i === active}">
             <span>${p.label}</span>
             <span class="path">${p.path}</span>
           </div>`
         )
         .join("");
+      input.setAttribute("aria-activedescendant", "quick-0");
     }
 
     function paintActive() {
@@ -937,8 +977,9 @@
         )
       );
 
-      const el =
-        $$(".cmdk-item", list)[active];
+      $$(".cmdk-item", list).forEach((opt, i) => opt.setAttribute("aria-selected", String(i === active)));
+      const el = $$(".cmdk-item", list)[active];
+      if (el) input.setAttribute("aria-activedescendant", el.id);
 
       if (el) {
         el.scrollIntoView({
@@ -948,6 +989,10 @@
     }
 
     function openCmdk() {
+      closeDrawer();
+      previousFocus = document.activeElement;
+      cmdk.inert = false;
+      input.setAttribute("aria-expanded", "true");
       cmdk.classList.add("open");
       body.classList.add("no-scroll");
       input.value = "";
@@ -957,6 +1002,9 @@
     }
 
     function closeCmdk() {
+      input.setAttribute("aria-expanded", "false");
+      cmdk.inert = true;
+      previousFocus?.focus({preventScroll:true});
       cmdk.classList.remove("open");
       body.classList.remove("no-scroll");
     }
@@ -1004,8 +1052,12 @@
         return;
       }
 
-      if (!cmdk.classList.contains("open"))
+      if (!cmdk.classList.contains("open")) return;
+      if (e.key === "Tab") {
+        e.preventDefault();
+        input.focus();
         return;
+      }
 
       if (e.key === "Escape") {
         closeCmdk();
@@ -1188,6 +1240,7 @@
       async (e) => {
         e.preventDefault();
 
+        if ($(".submit-btn", form).disabled) return;
         const fields = {
           name: $("#name"),
           email: $("#email"),
@@ -1195,6 +1248,7 @@
           message: $("#message"),
         };
 
+        Object.values(fields).forEach(f => f.removeAttribute("aria-invalid"));
         Object.values(fields).forEach((f) =>
           f.closest(".field").classList.remove(
             "invalid"
@@ -1209,6 +1263,7 @@
         };
 
         const fail = (el, msg) => {
+          el.setAttribute("aria-invalid", "true");
           el.closest(".field").classList.add(
             "invalid"
           );
@@ -1294,6 +1349,7 @@
             "https://contact-api.tanishqsingh.in/submit",
             {
               method: "POST",
+              signal: AbortSignal.timeout?.(25000),
 
               headers: {
                 "Content-Type":
@@ -1340,6 +1396,7 @@
           );
 
           form.reset();
+          window.gtag?.("event", "generate_lead", {form_name: "contact"});
 
           resetContactTurnstile();
 

@@ -1,0 +1,5 @@
+Contact: mailto:contact@tanishqsingh.in
+Expires: 2027-12-01T00:00:00Z
+Preferred-Languages: en
+Canonical: https://tanishqsingh.in/.well-known/security.txt
+Canonical: https://tanishqsingh.in/seo/security.txt

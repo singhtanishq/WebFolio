@@ -77,7 +77,7 @@ function escapeHtml(value) {
 function renderQuestions() {
   const list = $("#questionList");
   list.innerHTML = QUESTIONS.map((q,index) => `
-    <div class="question" data-question="${q.id}" role="group" aria-labelledby="question-title-${q.id}" aria-describedby="question-help-${q.id}">
+    <div class="question" data-question="${q.id}" role="radiogroup" aria-required="true" aria-labelledby="question-title-${q.id}" aria-describedby="question-help-${q.id}">
       <div class="question-top">
         <div class="question-number">QUESTION ${String(index+1).padStart(2,"0")} / ${QUESTIONS.length}</div>
         <div class="question-category">${escapeHtml(q.category)}</div>
@@ -114,7 +114,7 @@ function renderQuestions() {
       const question = input.closest(".question");
       question.classList.add("is-active");
       updateProgress();
-      autoAdvanceFromQuestion(question);
+      if (!input.matches(":focus-visible")) autoAdvanceFromQuestion(question);
     });
   });
 }
@@ -146,11 +146,11 @@ function autoAdvanceFromQuestion(question) {
       const sticky = $("#stickyProgress");
       const stickyHeight = sticky && !sticky.hidden ? sticky.offsetHeight : 0;
       const targetTop = actions.getBoundingClientRect().top + window.scrollY - topbarHeight - stickyHeight - 18;
-      window.scrollTo({top: Math.max(0, targetTop), behavior:"smooth"});
+      window.scrollTo({top: Math.max(0, targetTop), behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
       return;
     }
 
-    window.scrollBy({top: scrollAmount, behavior:"smooth"});
+    window.scrollBy({top: scrollAmount, behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
   }, 90);
 }
 
@@ -201,7 +201,7 @@ function showGate() {
     if (!leadForm) return;
     const topOffset = window.innerWidth <= 700 ? 105 : 150;
     const targetTop = leadForm.getBoundingClientRect().top + window.scrollY - topOffset;
-    window.scrollTo({top: Math.max(0, targetTop), behavior:"smooth"});
+    window.scrollTo({top: Math.max(0, targetTop), behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
   });
 }
 
@@ -220,7 +220,9 @@ function renderResult(result) {
       <small>${escapeHtml(item.label)}</small>
     </div>
   `).join("");
-  $("#result").scrollIntoView({behavior:"smooth",block:"start"});
+  $("#result").tabIndex = -1;
+  $("#result").focus({preventScroll:true});
+  $("#result").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",block:"start"});
   window.setTimeout(requestStickyUpdate, 450);
 }
 
@@ -285,7 +287,7 @@ async function submitLead(event) {
     profile:{email,jobTitle,company,linkedin},
     consent,
     turnstileToken,
-    metadata:{path:window.location.pathname,referrer:document.referrer || "",...captureUtm()}
+    metadata:{path:window.location.pathname,referrer:document.referrer ? new URL(document.referrer).origin : "",...captureUtm()}
   };
 
   try {
@@ -303,12 +305,13 @@ async function submitLead(event) {
       method:"POST",
       headers:{"Content-Type":"application/json"},
       body:JSON.stringify(payload),
+      signal:AbortSignal.timeout?.(25000),
       credentials:"omit"
     });
 
     if (!response.ok) throw new Error("The results service returned an error. Please try again.");
     const data = await response.json();
-    if (!data || !data.ok || !data.result) throw new Error("The result could not be verified. Please try again.");
+    if (!data || !data.ok || !data.result || !Number.isInteger(data.result.score) || data.result.score < 0 || data.result.score > CONFIG.MAX_SCORE || !Array.isArray(data.result.categories)) throw new Error("The result could not be verified. Please try again.");
     trackEvent("generate_lead", {
       assessment_name: "shadow_ai_detection_assessment",
       assessment_version: "v1"
@@ -316,6 +319,7 @@ async function submitLead(event) {
 
     renderResult(data.result);
   } catch (err) {
+    window.turnstile?.reset();
     error.textContent = err.message || "Something went wrong. Please try again.";
     error.hidden = false;
     button.disabled = false;
@@ -371,7 +375,7 @@ function setup() {
       const unanswered = QUESTIONS.find(q => !Number.isInteger(state.answers[q.id]));
       error.textContent = "Please answer all 12 questions before continuing.";
       error.hidden = false;
-      document.querySelector(`[data-question="${unanswered.id}"]`)?.scrollIntoView({behavior:"smooth",block:"center"});
+      document.querySelector(`[data-question="${unanswered.id}"]`)?.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",block:"center"});
       return;
     }
     trackEvent("assessment_complete", {

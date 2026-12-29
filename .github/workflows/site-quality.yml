@@ -1,0 +1,33 @@
+name: Site quality
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '47 */4 * * *'
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: |
+          node --check analytics.js
+          node --check script.js
+          node --check shadow-ai-assessment/script.js
+          python3 -m pip install lxml==5.4.0
+          python3 .github/tests/metadata.py
+      - if: github.event_name != 'schedule'
+        run: |
+          python3 -m pip install playwright==1.52.0
+          python3 -m playwright install --with-deps chromium
+          python3 -m http.server 8100 --bind 127.0.0.1 > /tmp/site.log 2>&1 &
+          sleep 1
+          python3 .github/tests/browser.py
+      - if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+        run: python3 .github/tests/live.py

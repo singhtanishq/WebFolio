@@ -1,39 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-
-  <url>
-    <loc>https://tanishqsingh.in/</loc>
-    <lastmod>2026-09-23</lastmod>
-  </url>
-
-  <url>
-    <loc>https://tanishqsingh.in/about.html</loc>
-    <lastmod>2026-09-23</lastmod>
-  </url>
-
-  <url>
-    <loc>https://tanishqsingh.in/experience.html</loc>
-    <lastmod>2026-09-23</lastmod>
-  </url>
-
-  <url>
-    <loc>https://tanishqsingh.in/projects.html</loc>
-    <lastmod>2026-09-23</lastmod>
-  </url>
-
-  <url>
-    <loc>https://tanishqsingh.in/services.html</loc>
-    <lastmod>2026-09-23</lastmod>
-  </url>
-
-  <url>
-    <loc>https://tanishqsingh.in/contact.html</loc>
-    <lastmod>2026-09-23</lastmod>
-  </url>
-
-  <url>
-    <loc>https://tanishqsingh.in/shadow-ai-assessment/</loc>
-    <lastmod>2026-09-24</lastmod>
-  </url>
-
+  <url><loc>https://tanishqsingh.in/</loc></url>
+  <url><loc>https://tanishqsingh.in/about.html</loc></url>
+  <url><loc>https://tanishqsingh.in/experience.html</loc></url>
+  <url><loc>https://tanishqsingh.in/projects.html</loc></url>
+  <url><loc>https://tanishqsingh.in/services.html</loc></url>
+  <url><loc>https://tanishqsingh.in/contact.html</loc></url>
+  <url><loc>https://tanishqsingh.in/shadow-ai-assessment/</loc></url>
+  <url><loc>https://tanishqsingh.in/assets/pdfs/privacy-policy.html</loc></url>
+  <url><loc>https://tanishqsingh.in/assets/pdfs/terms-of-service.html</loc></url>
 </urlset>

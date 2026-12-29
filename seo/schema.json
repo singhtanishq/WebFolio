@@ -1,17 +1,40 @@
 {
   "@context": "https://schema.org",
-  "@type": "Person",
-  "name": "Tanishq Singh",
-  "url": "https://tanishqsingh.in/",
-  "sameAs": [
-    "https://www.linkedin.com/in/tanishq-singh-/",
-    "https://www.instagram.com/tanishqsingh.in/",
-    "https://facebook.com/tanishqsingh.in/",
-    "https://x.com/tanishqsingh_/",
-    "https://t.me/tanishq_singh/",
-    "https://wa.me/918881155518/"
-  ],
-  "jobTitle": "Software Developer",
-  "description": "Software Developer building scalable, user-centric web applications.",
-  "image": "https://tanishqsingh.in/assets/images/logo.webp"
+  "@graph": [
+    {
+      "@id": "https://tanishqsingh.in/#person",
+      "@type": "Person",
+      "name": "Tanishq Singh",
+      "jobTitle": "Software Developer",
+      "url": "https://tanishqsingh.in/",
+      "mainEntityOfPage": "https://tanishqsingh.in/about.html",
+      "sameAs": [
+        "https://github.com/singhtanishq",
+        "https://gitlab.com/singhtanishq/",
+        "https://www.linkedin.com/in/tanishq-singh-/",
+        "https://leetcode.com/tanishqsingh",
+        "https://www.instagram.com/tanishqsingh.in/",
+        "https://facebook.com/tanishqsingh.in/",
+        "https://x.com/tanishqsingh_/"
+      ],
+      "knowsAbout": [
+        "Web development",
+        "React",
+        "Next.js",
+        "UI/UX design",
+        "Cloud infrastructure",
+        "AI agent security"
+      ]
+    },
+    {
+      "@id": "https://tanishqsingh.in/#website",
+      "@type": "WebSite",
+      "url": "https://tanishqsingh.in/",
+      "name": "Tanishq Singh",
+      "inLanguage": "en",
+      "publisher": {
+        "@id": "https://tanishqsingh.in/#person"
+      }
+    }
+  ]
 }

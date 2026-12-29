@@ -3542,3 +3542,18 @@ html.loaded .hero-title .wi,
 .project-card-text .project-links { margin-top: auto; }
 .project-card-text .project-view { margin-left: 0; }
 @media (min-width: 1081px) { #coding .profiles-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } #coding .profile-card { padding: 24px; gap: 14px; } }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+html:not(.js) .hero-title .wi { transform: none; opacity: 1; }
+main:focus { outline: none; }
+:where(main, section, [id]) { scroll-margin-top: 6rem; }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
