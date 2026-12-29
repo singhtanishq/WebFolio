@@ -37,6 +37,64 @@
   <link rel="stylesheet" href="styles.css" />
   <script>document.documentElement.classList.add("js");setTimeout(function(){document.documentElement.classList.add("loaded")},3800);</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://tanishqsingh.in/#person","@type":"Person","name":"Tanishq Singh","jobTitle":"Software Developer","url":"https://tanishqsingh.in/","mainEntityOfPage":"https://tanishqsingh.in/about.html","sameAs":["https://github.com/singhtanishq","https://gitlab.com/singhtanishq/","https://www.linkedin.com/in/tanishq-singh-/","https://leetcode.com/tanishqsingh","https://www.instagram.com/tanishqsingh.in/","https://facebook.com/tanishqsingh.in/","https://x.com/tanishqsingh_/"],"knowsAbout":["Web development","React","Next.js","UI/UX design","Cloud infrastructure","AI agent security"]},{"@id":"https://tanishqsingh.in/#website","@type":"WebSite","url":"https://tanishqsingh.in/","name":"Tanishq Singh","inLanguage":"en","publisher":{"@id":"https://tanishqsingh.in/#person"}},{"@id":"https://tanishqsingh.in/#page","@type":"WebPage","url":"https://tanishqsingh.in/","name":"Software Developer & Growth Engineer | Tanishq Singh","description":"Explore Tanishq Singh’s software projects, cloud and web development experience, AI security research, technical writing and consulting services.","isPartOf":{"@id":"https://tanishqsingh.in/#website"},"author":{"@id":"https://tanishqsingh.in/#person"},"inLanguage":"en","mainEntity":{"@id":"https://tanishqsingh.in/#person"}}]}</script>
+  <style>
+    .project-card .project-media { display:block; width:100%; flex:none; }
+    .project-card .project-media:focus-visible { outline-offset:-4px; }
+    .project-name { text-align:left; letter-spacing:inherit; transition:color .22s; }
+    .project-name:is(:hover,:focus-visible), .project-view:focus-visible { color:var(--cyan); }
+    .project-links .project-source {
+      display:inline-flex; justify-content:center; width:auto; height:42px;
+      padding:0 12px; gap:8px; font-size:13px; font-weight:600; white-space:nowrap;
+    }
+    .project-links .project-source:hover { transform:translateY(-2px); color:var(--cyan); }
+    .project-links .project-view { min-height:44px; padding-inline:6px; }
+    .project-links .project-view:hover svg { transform:translateX(3px); }
+    html:has(#project-preview[open]) { overflow:hidden; }
+    #project-preview {
+      position:fixed; inset:0; margin:auto; padding:0;
+      width:min(92vw, 720px, 80vh); width:min(92vw, 720px, 80dvh);
+      height:min(90vh, 920px); height:min(90dvh, 920px);
+      max-width:none; max-height:none; overflow:hidden;
+      color:var(--ink); background:linear-gradient(145deg,rgba(34,36,55,.94),rgba(10,13,23,.96));
+      border:1px solid rgba(255,255,255,.17); border-radius:24px;
+      box-shadow:inset 0 1px 0 #ffffff12,0 28px 90px #0009;
+      cursor:auto;
+    }
+    html:has(#project-preview[open]) :is(.cursor-dot,.cursor-ring) { visibility:hidden; }
+    #project-preview::backdrop {
+      background:rgba(3,5,14,.62); -webkit-backdrop-filter:blur(20px) saturate(135%);
+      backdrop-filter:blur(20px) saturate(135%); cursor:pointer;
+    }
+    #project-preview[open] { display:grid; grid-template-rows:auto minmax(0,1fr); }
+    #project-preview .preview-top { position:relative; min-width:0; }
+    #project-preview img { width:100%; height:auto; aspect-ratio:826/500; object-fit:contain; }
+    #project-preview .preview-back {
+      display:grid; place-items:center; position:absolute; top:12px; left:12px;
+      width:44px; height:44px; border-radius:50%; color:white; background:rgba(8,10,21,.7);
+      border:1px solid #ffffff45; backdrop-filter:blur(12px); cursor:pointer;
+    }
+    #project-preview .preview-back:hover { color:var(--cyan); background:#101523; }
+    #project-preview .preview-copy {
+      padding:clamp(18px,3vw,32px); overflow-y:auto; min-height:0; min-width:0;
+      overscroll-behavior:contain; scrollbar-width:thin; scrollbar-color:#85859955 transparent;
+      overflow-wrap:anywhere; font-size:clamp(15px,1.6vw,16px); line-height:1.7; color:var(--ink-2);
+    }
+    #project-preview .preview-copy:focus-visible { outline-offset:-4px; }
+    #project-preview h2 { color:var(--ink); font-size:clamp(23px,3vw,31px); line-height:1.2; }
+    #project-preview .preview-sub { color:var(--cyan); font-size:14px; margin-top:5px; }
+    #preview-description p { margin-top:1em; }
+    @media (min-aspect-ratio: 5/4) and (min-width: 540px) {
+      #project-preview[open] {
+        width:min(92vw,1120px); height:min(86dvh,clamp(280px,32.3vw,394px));
+        grid-template-columns:58% 42%; grid-template-rows:minmax(0,1fr);
+      }
+      #project-preview .preview-top { display:grid; align-items:center; background:#07091680; }
+      #project-preview img { height:100%; min-height:0; }
+    }
+    @media (max-width: 390px) {
+      .project-links .project-source { font-size:12px; padding-inline:8px; gap:6px; }
+    }
+  </style>
 </head>
 
 <body>
@@ -359,72 +417,78 @@
 
         <div class="projects-grid">
           <article class="project-card" data-reveal data-spot style="--rd:0ms">
-            <div class="project-media" data-cursor="View">
+            <button type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Urban Engage" class="project-media" data-cursor="View">
               <span class="project-idx">01</span>
               <img srcset="assets/thumbs/urban.webp 826w, assets/images/urban.webp 1652w" sizes="(max-width: 620px) 92vw, (max-width: 950px) 46vw, 400px" decoding="async" src="assets/images/urban.webp" alt="Civic building, discussion and petition for Urban Engage" width="826" height="500" loading="lazy" />
-            </div>
+            </button>
             <div class="project-body">
-              <h3>Urban Engage <span>an E-Governance Platform</span></h3>
+              <h3><button class="project-name" type="button" aria-haspopup="dialog" aria-controls="project-preview">Urban Engage <span>an E-Governance Platform</span></button></h3>
               <p>Streamlines civic engagement with dashboards, forums, events, petitions, polls, volunteer management, and user administration.</p>
-              <div class="project-tags">
-                <span class="tag">React</span><span class="tag">Node.js</span><span class="tag">Express.js</span><span class="tag">MongoDB</span>
-              </div>
+              <div class="project-tags"><span class="tag">React</span><span class="tag">Node.js</span><span class="tag">Express.js</span><span class="tag">MongoDB</span></div>
               <div class="project-links">
-                <a href="https://github.com/singhtanishq/UrbanEngage" target="_blank" rel="noopener noreferrer" class="icon-btn" aria-label="UrbanEngage on GitHub">
+                <a href="https://github.com/singhtanishq/UrbanEngage" target="_blank" rel="noopener noreferrer" class="icon-btn project-source" aria-label="Source code for Urban Engage on GitHub">
                   <img src="assets/images/github.webp" alt="" width="19" height="19" />
-                </a>
-                <a href="https://github.com/singhtanishq/UrbanEngage" target="_blank" rel="noopener noreferrer" class="project-view">
-                  View Project
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                </a>
+                Source code</a>
+                <button class="project-view" type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Urban Engage">
+                  View <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                </button>
               </div>
             </div>
+            <template data-image="assets/images/urban_view.webp" data-repo="UrbanEngage">
+              <p>Urban Engage gives residents a place to report local issues, discuss community priorities and take part in decisions that affect their neighbourhood.</p>
+              <p>A resident can raise a concern, start a discussion or create a petition. Other residents can add their support, vote in a poll or sign up for a related volunteer opportunity.</p>
+              <p>The community dashboard brings these activities together with upcoming events. Residents can see what is happening locally and choose how to get involved, while administrators manage users and civic activity.</p>
+            </template>
           </article>
 
           <article class="project-card" data-reveal data-spot style="--rd:90ms">
-            <div class="project-media" data-cursor="View">
+            <button type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Sabai Craft" class="project-media" data-cursor="View">
               <span class="project-idx">02</span>
               <img srcset="assets/thumbs/sabai.webp 826w, assets/images/sabai.webp 1652w" sizes="(max-width: 620px) 92vw, (max-width: 950px) 46vw, 400px" decoding="async" src="assets/images/sabai.webp" alt="Shopping cart and woven basket for Sabai Craft" width="826" height="500" loading="lazy" />
-            </div>
+            </button>
             <div class="project-body">
-              <h3>Sabai Craft <span>an E-Commerce Platform</span></h3>
+              <h3><button class="project-name" type="button" aria-haspopup="dialog" aria-controls="project-preview">Sabai Craft <span>an E-Commerce Platform</span></button></h3>
               <p>Interactive ecommerce UI with dynamic banners, cart, checkout, responsive layout, and seamless navigation experience.</p>
-              <div class="project-tags">
-                <span class="tag">Frontend Design</span><span class="tag">UI/UX</span><span class="tag">Design Principles</span>
-              </div>
+              <div class="project-tags"><span class="tag">Frontend Design</span><span class="tag">UI/UX</span><span class="tag">Design Principles</span></div>
               <div class="project-links">
-                <a href="https://github.com/singhtanishq/SabaiCraft" target="_blank" rel="noopener noreferrer" class="icon-btn" aria-label="SabaiCraft on GitHub">
+                <a href="https://github.com/singhtanishq/SabaiCraft" target="_blank" rel="noopener noreferrer" class="icon-btn project-source" aria-label="Source code for Sabai Craft on GitHub">
                   <img src="assets/images/github.webp" alt="" width="19" height="19" />
-                </a>
-                <a href="https://github.com/singhtanishq/SabaiCraft" target="_blank" rel="noopener noreferrer" class="project-view">
-                  View Project
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                </a>
+                Source code</a>
+                <button class="project-view" type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Sabai Craft">
+                  View <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                </button>
               </div>
             </div>
+            <template data-image="assets/images/sabai_view.webp" data-repo="SabaiCraft">
+              <p>Sabai Craft connects shoppers with handmade products woven from Sabai grass by artisan communities in India. The storefront brings product discovery, ordering and tracking into one shopping experience.</p>
+              <p>Shoppers can browse collections, search for a specific item and narrow the results by price or availability. A wishlist keeps favourite pieces together while they compare options.</p>
+              <p>When they are ready to order, shoppers can review their cart, enter delivery details and choose cash on delivery. Their account keeps an order history so they can follow each purchase.</p>
+            </template>
           </article>
 
           <article class="project-card" data-reveal data-spot style="--rd:180ms">
-            <div class="project-media" data-cursor="View">
+            <button type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Shelf Space" class="project-media" data-cursor="View">
               <span class="project-idx">03</span>
               <img srcset="assets/thumbs/shelf.webp 826w, assets/images/shelf.webp 1652w" sizes="(max-width: 620px) 92vw, (max-width: 950px) 46vw, 400px" decoding="async" src="assets/images/shelf.webp" alt="Books and a receipt for Shelf Space" width="826" height="500" loading="lazy" />
-            </div>
+            </button>
             <div class="project-body">
-              <h3>Shelf Space <span>Book Shop Management</span></h3>
+              <h3><button class="project-name" type="button" aria-haspopup="dialog" aria-controls="project-preview">Shelf Space <span>Book Shop Management</span></button></h3>
               <p>Streamlines bookshop operations with real-time inventory management, automated notifications and invoice generation.</p>
-              <div class="project-tags">
-                <span class="tag">Python</span><span class="tag">MySQL</span><span class="tag">SMTP Lib</span><span class="tag">FPDF Lib</span>
-              </div>
+              <div class="project-tags"><span class="tag">Python</span><span class="tag">MySQL</span><span class="tag">SMTP Lib</span><span class="tag">FPDF Lib</span></div>
               <div class="project-links">
-                <a href="https://github.com/singhtanishq/ShelfSpace" target="_blank" rel="noopener noreferrer" class="icon-btn" aria-label="ShelfSpace on GitHub">
+                <a href="https://github.com/singhtanishq/ShelfSpace" target="_blank" rel="noopener noreferrer" class="icon-btn project-source" aria-label="Source code for Shelf Space on GitHub">
                   <img src="assets/images/github.webp" alt="" width="19" height="19" />
-                </a>
-                <a href="https://github.com/singhtanishq/ShelfSpace" target="_blank" rel="noopener noreferrer" class="project-view">
-                  View Project
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
-                </a>
+                Source code</a>
+                <button class="project-view" type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Shelf Space">
+                  View <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                </button>
               </div>
             </div>
+            <template data-image="assets/images/shelf_view.webp" data-repo="ShelfSpace">
+              <p>Shelf Space brings the customer storefront and the daily operations of a bookstore into one application. Readers can find books while staff manage the catalogue, inventory and orders.</p>
+              <p>A reader can search by title, author or ISBN, check availability and place an order. Their account lets them track delivery, request a return and review a purchase.</p>
+              <p>The staff dashboard connects each order to stock levels and customer records. Store managers can review sales, handle replacement requests and issue invoices using the same order information.</p>
+            </template>
           </article>
         </div>
 
@@ -530,6 +594,85 @@
     <svg class="ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26"></circle></svg>
     <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
   </button>
+
+  <dialog id="project-preview" aria-labelledby="preview-title">
+    <div class="preview-top">
+      <img width="1652" height="1000" decoding="async" alt="">
+      <button class="preview-back" type="button" aria-label="Back to projects" autofocus>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+      </button>
+    </div>
+    <div class="preview-copy" tabindex="0" role="region" aria-labelledby="preview-title">
+      <h2 id="preview-title"></h2>
+      <p class="preview-sub"></p>
+      <div id="preview-description"></div>
+    </div>
+  </dialog>
+  <script>
+    (() => {
+      const modal = document.getElementById("project-preview");
+      // A fresh node prevents a previous bitmap from remaining visible during loading.
+      function showImage(card, path, name) {
+        const cover = card.querySelector(".project-media img");
+        const placeholder = new Image(1652, 1000);
+        placeholder.alt = name + " project cover";
+        placeholder.src = cover.currentSrc || cover.src;
+        modal.querySelector("img").replaceWith(placeholder);
+
+        const preview = new Image(1652, 1000);
+        preview.alt = name + " project preview";
+        preview.decoding = "async";
+        preview.src = path;
+        const reveal = () => {
+          // A later opening replaces the placeholder, invalidating this request.
+          if (modal.open && modal.contains(placeholder)) placeholder.replaceWith(preview);
+        };
+        if (preview.decode) {
+          preview.decode().then(reveal, () => { /* Keep this project's cover on failure. */ });
+        } else {
+          preview.onload = reveal;
+        }
+      }
+      const copy = modal.querySelector(".preview-copy");
+      const close = () => modal.close();
+      let opener, outside = false;
+      document.querySelectorAll(".project-card").forEach(card => {
+        const details = card.querySelector("template");
+        const name = card.querySelector(".project-name").firstChild.textContent.trim();
+        card.querySelectorAll('[aria-controls="project-preview"]').forEach(trigger => {
+          trigger.addEventListener("click", () => {
+            opener = trigger;
+            modal.querySelector("h2").textContent = name;
+            modal.querySelector(".preview-sub").textContent = card.querySelector("h3 span").textContent;
+            modal.querySelector("#preview-description").replaceChildren(details.content.cloneNode(true));
+            showImage(card, details.dataset.image, name);
+            modal.showModal();
+            copy.scrollTop = 0;
+            window.gtag?.("event", "project_view", { project: details.dataset.repo });
+          });
+        });
+      });
+      modal.querySelector(".preview-back").addEventListener("click", close);
+      function onBackdrop(event) {
+        const r = modal.getBoundingClientRect();
+        return event.target === modal && (event.clientX < r.left || event.clientX > r.right ||
+          event.clientY < r.top || event.clientY > r.bottom);
+      }
+      modal.addEventListener("pointerdown", event => { outside = onBackdrop(event); });
+      modal.addEventListener("click", event => { if (outside && onBackdrop(event)) close(); });
+      modal.addEventListener("close", () => {
+        outside = false;
+        opener?.focus({ preventScroll:true });
+      });
+      window.addEventListener("keydown", event => {
+        if (modal.open && (event.key === "Escape" ||
+            ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k"))) {
+          event.stopImmediatePropagation();
+          if (event.key !== "Escape") event.preventDefault();
+        }
+      }, true);
+    })();
+  </script>
 
   <script src="script.js"></script>
 </body>
