@@ -388,7 +388,9 @@ def retry_api(action,payload):
 def attempt_ai(state):
     """Optional news and fresh-documentation path. A rejection never consumes the case inventory."""
     try:
-        evidence=choose(state["recent"]) if state.get("discoveryRemaining",2)==2 or (state.get("discoveryRemaining")==0 and state.get("attemptsRemaining",1)%3==0 or state.get("attemptsRemaining")==2) else []
+        discovery=state.get("discoveryRemaining",2)
+        use_news=discovery==2 or (discovery==0 and state.get("extraTrial") and state.get("attemptsRemaining")==1)
+        evidence=choose(state["recent"]) if use_news else []
         evergreen=not bool(evidence)
         topic=None
         if evergreen:
@@ -450,6 +452,32 @@ def maintain():
                 summary(str(api("fill",dict(revise=a["slug"],sources=[doc],evergreen=True))))
                 break
 
+def verify_releases(recent):
+    root="https://tanishqsingh.in/"
+    def read(path):
+        data,final=fetch(root+path,2_000_000,15)
+        if final!=root+path:raise ValueError("Unexpected redirect: "+path)
+        return data
+    paths=["blogs/","blogs/feed.xml","blogs/sitemap.xml","llms.txt","llms-full.txt"]
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        indexes=dict(zip(paths,pool.map(read,paths)))
+    for row in recent:
+        slug=row["slug"]
+        if not re.fullmatch("[a-z0-9-]{1,100}",slug):raise ValueError("Invalid release slug")
+        path="blogs/articles/"+slug+"/"
+        article=read(path)
+        if (root+path).encode() not in article or b'<article ' not in article:raise ValueError("Missing article "+slug)
+        for index,data in indexes.items():
+            if index=="blogs/sitemap.xml" and b"<sitemapindex" in data:
+                data=read("blogs/sitemap-"+str(int(row["published"][:4]))+".xml")
+            if path.encode() not in data:raise ValueError("Missing "+slug+" in "+index)
+        v=int(row["version"] or 0)
+        cover="blogs/covers/"+slug+(".v"+str(v) if v>1 else "")+".webp"
+        if not v or cover.encode() not in article or cover.encode() not in indexes["blogs/"]:raise ValueError("Missing unique cover "+slug)
+        image=read(cover)
+        if not (image[:4]==b"RIFF" and image[8:12]==b"WEBP" and 100<len(image)<=70000):raise ValueError("Invalid WebP "+slug)
+        summary("Public article, listing, feed, sitemap, both llms files and WebP checked ("+str(row.get("origin") or "reserve")+"): "+root+path)
+
 def production_summary(report,today):
     approvals={r["day"]:r for r in report["approvals"]}
     releases={r["day"]:r for r in report["releases"]}
@@ -486,7 +514,9 @@ def automate():
     final=retry_api("status",{})
     summary("After review: "+str(final["ready"])+" eligible")
     try:
-        summary(production_summary(retry_api("production",{}),(NOW+dt.timedelta(minutes=330)).date()))
+        report=retry_api("production",{})
+        summary(production_summary(report,(NOW+dt.timedelta(minutes=330)).date()))
+        verify_releases(report["recent"])
     except Exception as e:summary("::warning::Production verification unavailable "+str(e)[:160])
     if final["ready"]<3:raise RuntimeError("Critical inventory")
     if final["ready"]<9:summary("::warning::Less than three days of eligible inventory")
