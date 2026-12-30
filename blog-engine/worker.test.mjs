@@ -331,3 +331,10 @@ test("uncertified fenced code is excluded before review",async()=>{
  assert.equal(output[0].paragraphs[0].text,text);
  assert.equal(output[0].paragraphs.length,1);
 });
+
+import {consolidateSections} from "./worker.mjs";
+test("duplicate topic headings merge without dropping cited paragraphs",()=>{
+ const a={text:"a",sources:["S1"]},b={text:"b",sources:["S2"]};
+ const sections=consolidateSections([{heading:"Queue time",paragraphs:[a]},{heading:"Queue time!",paragraphs:[b]}]);
+ assert.deepEqual(sections,[{heading:"Queue time",paragraphs:[a,b]}]);
+});

@@ -166,6 +166,7 @@ def choose(recent=()):
     trend_tokens=[tokens(t) for t in trends]
     candidates=[]
     for a in news:
+        if (NOW.date()-dt.date.fromisoformat(a["date"])).days>3:continue
         if not a["primary"] or a["url"] in used or any(match(a,t) for t in recent):continue
         matches=[b for b in news if not b["primary"] and b["url"] not in used and domain(a["url"])!=domain(b["url"]) and match(a,b)]
         if not matches:continue
@@ -198,17 +199,7 @@ def summary(text):
     print(text)
     if os.getenv("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:f.write(text+"\n")
-def draft_summary(draft):
-    if "error" in draft:raise ValueError(draft["error"])
-    byid={s["id"]:s for s in draft["sources"]}
-    def cites(ids):return " ".join(f"[{byid[i]['publisher']}]({byid[i]['url']})" for i in ids)
-    lines=["# Editorial draft: "+draft["title"],"Date: "+draft["date"],"Status: pending editorial approval",draft["description"]+" "+cites(draft["intro_sources"])]
-    for s in draft["sections"]:
-        lines+=["## "+s["heading"]]+[p["text"]+" "+cites(p["sources"]) for p in s["paragraphs"]]
-    lines+=["## Review",draft["review"]["reason"],"Review all source links and claims, then use the manual workflow with action=publish and draft_date="+draft["date"]+".", "## Sources"]+[f"- [{s['title']}]({s['url']}) — {s['publisher']} ({s['date']})" for s in draft["sources"]]
-    summary("\n\n".join(lines))
-
-# Official documentation discovery: deduplicate against the complete published index.
+# Official documentation discovery: avoid recently used URLs and enforce durable topic uniqueness in D1.
 DOC_INDEXES = [
     ("Git", "https://git-scm.com/docs", "git-scm.com", "/docs/git-"),
     ("Python", "https://docs.python.org/3/library/index.html", "docs.python.org", "/3/library/"),
@@ -353,7 +344,7 @@ def retry_api(action,payload):
 def attempt_ai(state):
     """Optional news and fresh-documentation path. A rejection never consumes the case inventory."""
     try:
-        evidence=choose(state["recent"]) if state.get("discoveryRemaining",2)==2 else []
+        evidence=choose(state["recent"]) if state.get("discoveryRemaining",2)==2 or (state.get("discoveryRemaining")==0 and state.get("attemptsRemaining",1)%3==0) else []
         evergreen=not bool(evidence)
         topic=None
         if evergreen:
