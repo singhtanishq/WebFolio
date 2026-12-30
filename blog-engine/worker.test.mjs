@@ -359,3 +359,12 @@ test("verbatim prose is removed before length recovery without treating short id
  assert.equal(overlap("Example. "+sentence+"."),true);
  assert.equal(overlap("One useful observation can make a guide worth reading."),false);
 });
+
+test("review numbers are unique across sections and never leak into stored prose",async()=>{
+ const {numberParagraphs}=await import("./worker.mjs");
+ const article={sections:[{paragraphs:[{text:"first"},{text:"second"}]},{paragraphs:[{text:"third"}]}],sources:["evidence"]};
+ const out=numberParagraphs(article);
+ assert.deepEqual(out.sections.flatMap(s=>s.paragraphs.map(p=>p.id)),["P1","P2","P3"]);
+ assert.equal(out.sources,undefined);
+ assert.equal(article.sections[1].paragraphs[0].id,undefined);
+});
