@@ -345,3 +345,9 @@ test("format cleanup retains prose and only verified citation IDs",async()=>{
  const out=await parseGeneratedPart({AI},"","",[{id:"S1"}],true);
  assert.deepEqual(out[0].paragraphs,[{text:text.replaceAll("**",""),sources:["S1"]}]);
 });
+test("editorial instructions are caught at the heading repair stage",async()=>{
+ const {checkEditorialStructure}=await import("./worker.mjs");
+ for(const heading of ["Supported by Documentation","Specific Configuration Options","How the Feature Works"]){
+  assert.throws(()=>checkEditorialStructure([{heading,paragraphs:[]}]),/heading/);
+ }
+});
