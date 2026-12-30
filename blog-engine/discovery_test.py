@@ -15,6 +15,11 @@ class Discovery(unittest.TestCase):
             self.assertTrue(daily.attempt_ai(dict(discoveryRemaining=1,usedURLs=[],recent=[])))
             news.assert_not_called()
 
+    def test_document_rotation(self):
+        options=[("https://docs.python.org/3/tutorial/","python"),("https://git-scm.com/docs/git-log","git")]
+        recent=[{"sourceURLs":["https://docs.python.org/3/library/venv.html"]}]
+        self.assertEqual(daily.rank_guides(options,recent,3)[0][1],"git")
+
     def test_events(self):
         self.assertFalse(daily.BLOCK.search("Bank confirms ransomware attack"))
         self.assertTrue(daily.match({"title":"ExamplePay reports data breach"},{"title":"ExamplePay hacked in December"}))

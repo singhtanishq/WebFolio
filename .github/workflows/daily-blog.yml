@@ -33,6 +33,9 @@ jobs:
         run: python3 blog-engine/daily.py
 
   covers:
+    # Generate after discovery so a just-approved story is covered in this run.
+    needs: daily
+    if: always() && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 12
     steps:
