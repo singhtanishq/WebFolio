@@ -144,13 +144,14 @@ def retrieve(s):
     # Retrieve the linked page only for a primary publisher; never bypass a paywall.
     try:
         data,final=fetch(s["url"],limit=1_200_000,timeout=12)
-        if s["primary"] and domain(final)==domain(s["url"]):
+        if domain(final)!=domain(s["url"]):return None
+        if s["primary"]:
             content=data.decode("utf-8",errors="replace")
             match=re.search(r"<article\b[^>]*>(.*?)</article>",content,re.S|re.I)
             if not match:match=re.search(r"<main\b[^>]*>(.*?)</main>",content,re.S|re.I)
             if match:
                 body=plain(match.group(1))
-                if len(body)>250:s["text"]=(s["text"]+" "+body)[:3200]
+                if len(body)>250:s["text"]=(s["text"]+" "+body)[:6500]
         # Independent sources: use only their provided RSS excerpts.
         s["url"]=final
         if len(s["text"])<(500 if s["primary"] else 210):return None
@@ -265,7 +266,7 @@ def choose_evergreen(used, recent=()):
             title=plain(h.group(1))
             body=re.search(r"<(?:article|main)\\b[^>]*>(.*?)</(?:article|main)>",page,re.S|re.I)
             evidence=plain(body.group(1) if body else page)
-            if len(evidence)<1800 or len(title)<3 or BLOCK.search(title):continue
+            if len(evidence)<5400 or len(title)<3 or BLOCK.search(title):continue
             if final.removesuffix(".html").rstrip("/") in used:continue
             return [dict(title=title[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)]
         except Exception:continue
@@ -356,6 +357,9 @@ def maintain():
         urls=json.loads(a["source_urls"])
         if not urls:continue
         if a["kind"] in ("news","legacy"):
+            if not NEWS:
+                with ThreadPoolExecutor(max_workers=8) as pool:
+                    NEWS.extend(x for batch in pool.map(sources,FEEDS) for x in batch)
             followups=[x for x in NEWS if x["primary"] and x["url"] not in urls and match(x,a) and x["date"]>=a["published"][:10] and domain(x["url"]) in {domain(u) for u in urls}]
             if not followups:continue
             lead=followups[0]
@@ -381,7 +385,12 @@ def automate():
     summary(f"Eligible inventory {ready} / {target}")
     fresh=state.get("discoveryRemaining",0)
     if ready<state.get("discoveryLimit",target) and state.get("attemptsRemaining",0)>0 and (fresh or ready<target):
-        if not attempt_ai(state):summary("::warning::No draft approved. Inspect evidence and rejection reasons.")
+        if not attempt_ai(state):
+            summary("::warning::No draft approved. Inspect evidence and rejection reasons.")
+            if fresh==2 and ready<target and state["attemptsRemaining"]>=2:
+                updated=retry_api("status",{})
+                if updated.get("discoveryRemaining")==1:
+                    attempt_ai(updated)
     if ready<9:
         summary("Emergency supply "+json.dumps(retry_api("case",{})))
     if "usedURLs" in state:

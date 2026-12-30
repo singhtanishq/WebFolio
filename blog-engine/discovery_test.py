@@ -15,5 +15,10 @@ class Discovery(unittest.TestCase):
             self.assertTrue(daily.attempt_ai(dict(discoveryRemaining=1,usedURLs=[],recent=[])))
             news.assert_not_called()
 
+    def test_events(self):
+        self.assertFalse(daily.BLOCK.search("Bank confirms ransomware attack"))
+        self.assertTrue(daily.match({"title":"ExamplePay reports data breach"},{"title":"ExamplePay hacked in December"}))
+        self.assertFalse(daily.match({"title":"ABC bank data breach"},{"title":"DEF bank data breach"}))
+
 if __name__=="__main__":
     unittest.main()
