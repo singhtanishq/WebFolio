@@ -3,6 +3,12 @@ from unittest.mock import patch
 import daily
 
 class Discovery(unittest.TestCase):
+    def test_bulletin_requires_local_corroboration(self):
+        self.assertTrue(daily.SENSITIVE.search(daily.BULLETINS[0][2]))
+        feeds=[dict(primary=False,url="https://"+h+"/news",title="State of Utah cyber emergency") for h in ("one.org","two.org")]
+        with patch.object(daily,"fetch") as fetch:
+            self.assertEqual(list(daily.official_notices(feeds)),[])
+            fetch.assert_not_called()
     def test_fresh_lane(self):
         for ready,remaining,expected in [(30,2,1),(30,1,1),(30,0,0),(31,2,1),(32,2,0)]:
             state=dict(ready=ready,target=30,discoveryRemaining=remaining,discoveryLimit=32,attemptsRemaining=4)

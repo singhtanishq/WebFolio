@@ -63,7 +63,7 @@ FEEDS = [
 TREND_FEEDS = ["https://trends.google.com/trending/rss?geo=IN","https://trends.google.com/trending/rss?geo=US","https://trends.google.com/trending/rss?geo=GB"]
 STOP = set("a an as at be by for from has how in into is it its of on or our says that the this to was what when where which who why will with you your new latest launches launched launch first unveils announces announced today update updates report reports company india world technology tech research study news year years review roundup round latest highlights recap look looking back update today weekly daily month annual best top biggest major events event story stories".split())
 BLOCK = re.compile(r"\b(election|war|shooting|killed|death|terror|vaccine|diagnosis|treatment|disease|medical|suicide|rape|murder|alleged|lawsuit|earthquake|casualties|court|arrest|bomb|missile|fire|crash)\b", re.I)
-SENSITIVE=re.compile(r"\b(bank|banking|fraud|breach|attack|ransomware|hacking|hacked|leak|cyberattack|crypto|vulnerability|exploit|stock|shares)\b",re.I)
+SENSITIVE=re.compile(r"\b(bank|banking|fraud|breach|attack|ransomware|hacking|hacked|leak|cyberattacks?|cybersecurity incident|cyber emergency|crypto|vulnerability|exploit|stock|shares)\b",re.I)
 DISCOVERED=[]
 NEWS=[]
 NOW = dt.datetime.now(dt.timezone.utc)
@@ -135,11 +135,48 @@ def discover_gdelt(phrase):
 def event_words(item):
     aliases={"hacked":"breach","leak":"breach","leaked":"breach","hacking":"breach","outages":"outage","disruption":"outage","restores":"restore","restored":"restore","rbi":"reservebank","launches":"release","releases":"release"}
     title=re.sub(r"reserve bank of india","reservebank",item["title"],flags=re.I)
+    title=re.sub(r"\bcyber(?:security|attacks?)?\b","cyber",title,flags=re.I)
     return {aliases.get(w,w) for w in tokens(title)}
 def match(a,b):
     ta,tb=event_words(a),event_words(b);shared=ta&tb
     return len(shared)>=2 and len(shared)/max(1,min(len(ta),len(tb)))>=.38 and bool(shared-{"bank","breach","data","release","outage","service","users","security","restore","access","global"})
+# Check dated public notices only while independently reported. A live update
+# must carry its own date. A retrieval timestamp is not an event date.
+BULLETINS=[
+    ("Wyoming Enterprise Technology Services","https://ets.wyo.gov/cybersecurity/2026-cyber-incident-update","State of Wyoming Cybersecurity Incident Notice",r"Latest Updates (\w+ \d+, \d{4})",("State of Wyoming Cybersecurity Incident Notice","Information & Safety Guidance for Wyoming Residents"))
+]
+def official_notices(news):
+    for publisher,url,title,pattern,anchors in BULLETINS:
+        if len({domain(s["url"]) for s in news if not s["primary"] and "wyoming" in tokens(s["title"]) and match(s,{"title":title})})<2:continue
+        try:
+            raw,final=fetch(url,timeout=12)
+            if final!=url:continue
+            body=plain(raw.decode("utf8","replace"))
+            m=re.search(pattern,body)
+            if not m or not all(t in body for t in anchors):continue
+            stamp=dt.datetime.strptime(m[1],"%B %d, %Y").date()
+            if not 0<=(NOW.date()-stamp).days<=3:continue
+            opening=body[body.index(anchors[0]):].split("Affected Services & Where to Get Help")[0][:3200]
+            guidance=body[body.index(anchors[1]):].split("FAQ")[0][:1800]
+            summary=opening+" "+guidance
+            if len(summary)<1600:continue
+            yield dict(title=title,publisher=publisher,date=stamp.isoformat(),url=url,text=summary,primary=True,bulletin=True)
+        except (OSError,ValueError,TimeoutError):continue
+
+def trusted_excerpt(item):
+    # Only use text actually in a publisher's own public RSS. Never attempt
+    # to get around restrictions on the corresponding linked article.
+    if item.get("primary") or not any(not primary and p==item["publisher"] and domain(u)==domain(item["url"]) for p,u,primary in FEEDS):return None
+    excerpt=re.sub(r"\s+The post .* appeared first on .*","",item["text"]).strip()
+    if len(excerpt)<100 or BLOCK.search(item["title"]):return None
+    return dict(item,text=item["title"]+". "+excerpt,rss_only=True)
+
 def retrieve(s):
+    if s.get("bulletin") and any(s["url"]==row[1] for row in BULLETINS):return s
+    if s.get("primary") is False:
+        excerpt=trusted_excerpt(s)
+        if excerpt and len(excerpt["text"])>=180:return excerpt
+
     # RSS summaries are public discovery excerpts, not complete article bodies.
     # Retrieve the linked page only for a primary publisher; never bypass a paywall.
     try:
@@ -162,25 +199,26 @@ def choose(recent=()):
     with ThreadPoolExecutor(max_workers=8) as p:
         news=[s for batch in p.map(sources,FEEDS) for s in batch]
         trends=[t for batch in p.map(trend_titles,TREND_FEEDS) for t in batch]
+    news.extend(list(official_notices(news)))
     NEWS.extend(news)
     trend_tokens=[tokens(t) for t in trends]
     candidates=[]
     for a in news:
         if (NOW.date()-dt.date.fromisoformat(a["date"])).days>3:continue
         if not a["primary"] or a["url"] in used or any(match(a,t) for t in recent):continue
-        matches=[b for b in news if not b["primary"] and b["url"] not in used and domain(a["url"])!=domain(b["url"]) and match(a,b)]
+        matches=[b for b in news if not b["primary"] and b["url"] not in used and domain(a["url"])!=domain(b["url"]) and match(a,b) and (not a.get("bulletin") or "wyoming" in tokens(b["title"]))]
         if not matches:continue
         fresh=max(0,7-(NOW.date()-dt.date.fromisoformat(a["date"])).days)
         popularity=max([len(tokens(a["title"])&t) for t in trend_tokens] or [0])
-        candidates.append((len(matches)*3+fresh+popularity*2,a,matches))
+        candidates.append((len(matches)*3+fresh+popularity*2+(8 if a.get("bulletin") else 0),a,matches))
     candidates.sort(key=lambda row:row[0],reverse=True)
     for _,a,matches in candidates[:15]:
         # Get independent corroboration, plus the primary source.
         DISCOVERED.append(dict(title=a["title"],publisher=a["publisher"]))
         group=[a]+matches[:4]
         with ThreadPoolExecutor(max_workers=5) as p: selected=[s for s in p.map(retrieve,group) if s]
-        selected=list({s["url"]:s for s in selected if s["url"] not in used and len(s["text"])>=(500 if s["primary"] else 210)}.values())
-        if SENSITIVE.search(a["title"]) and (len({domain(s["url"]) for s in selected})<3 or a["publisher"] not in {"RBI","CISA","Microsoft Security","Cloudflare","Google Cloud","AWS","PIB India","GitHub Blog","OpenAI"}):continue
+        selected=list({s["url"]:s for s in selected if s["url"] not in used and len(s["text"])>=(500 if s["primary"] else 180 if s.get("rss_only") else 210)}.values())
+        if SENSITIVE.search(a["title"]) and (len({domain(s["url"]) for s in selected})<3 or a["publisher"] not in {"RBI","CISA","Microsoft Security","Cloudflare","Google Cloud","AWS","PIB India","GitHub Blog","OpenAI","Wyoming Enterprise Technology Services"}):continue
         if sum(len(s["text"]) for s in selected)<2000:continue
         if len(selected)>=2 and selected[0]["primary"] and any(not s["primary"] for s in selected) and len({domain(s["url"]) for s in selected})>=2:
             phrase=" ".join(sorted(tokens(a["title"]))[:4]);coverage=discover_gdelt(phrase) if phrase else 0
@@ -344,7 +382,7 @@ def retry_api(action,payload):
 def attempt_ai(state):
     """Optional news and fresh-documentation path. A rejection never consumes the case inventory."""
     try:
-        evidence=choose(state["recent"]) if state.get("discoveryRemaining",2)==2 or (state.get("discoveryRemaining")==0 and state.get("attemptsRemaining",1)%3==0) else []
+        evidence=choose(state["recent"]) if state.get("discoveryRemaining",2)==2 or (state.get("discoveryRemaining")==0 and state.get("attemptsRemaining",1)%3==0 or state.get("attemptsRemaining")==2) else []
         evergreen=not bool(evidence)
         topic=None
         if evergreen:
