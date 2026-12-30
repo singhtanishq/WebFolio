@@ -351,3 +351,11 @@ test("editorial instructions are caught at the heading repair stage",async()=>{
   assert.throws(()=>checkEditorialStructure([{heading,paragraphs:[]}]),/heading/);
  }
 });
+
+import {sourceOverlapCheck} from "./worker.mjs";
+test("verbatim prose is removed before length recovery without treating short identifiers as plagiarism",()=>{
+ const sentence="A well formed paragraph has at least one useful observation that readers can independently verify";
+ const overlap=sourceOverlapCheck([{text:sentence}]);
+ assert.equal(overlap("Example. "+sentence+"."),true);
+ assert.equal(overlap("One useful observation can make a guide worth reading."),false);
+});

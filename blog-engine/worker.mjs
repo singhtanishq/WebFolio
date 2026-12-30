@@ -456,6 +456,19 @@ function newsCorroborated(sources){
 }
 // Discard repeated leads before measuring length. Never count a rephrased
 // duplicate towards the minimum or silently relabel an unresolved reference.
+function sourceOverlapCheck(sources){
+ const tokens=t=>t.toLowerCase().match(/[a-z0-9]+/g)||[];
+ const phrases=new Set();
+ for(const source of sources){
+  const words=tokens(source.text);
+  for(let i=14;i<=words.length;i++)phrases.add(words.slice(i-14,i).join(" "));
+ }
+ return text=>{
+  const words=tokens(text);
+  for(let i=14;i<=words.length;i++)if(phrases.has(words.slice(i-14,i).join(" ")))return true;
+  return false;
+ };
+}
 function pruneRepetition(sections){
  const starts=new Set(),sentences=new Set();
  const norm=t=>t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
@@ -529,7 +542,7 @@ async function generate(env,input){
   const excerpts=Array.from({length:4},(_,i)=>sources[0].text.slice(Math.floor(i*sources[0].text.length/4),Math.floor((i+1)*sources[0].text.length/4)));
   angles=excerpts.map(x=>"Use this part of the evidence to answer a concrete reader question. Name the actual operation in your headings. "+x.slice(0,650));
  }
- const notes=evergreen?evidence:await modelText(env,"Extract a comprehensive set of concise factual notes from the supplied documentary evidence. Use your own phrasing and retain source IDs. Preserve exact identifiers and syntax only where necessary. Do not write an article, do not invent facts. Evidence: "+evidence,SMALL,1400);
+ const notes=await modelText(env,"Extract a comprehensive set of concise factual notes from the supplied documentary evidence. Use your own phrasing and retain source IDs. Preserve exact identifiers and syntax only where necessary. Do not write an article, do not invent facts. Evidence: "+evidence,SMALL,1400);
  const labels=notes.match(/\bS\d+\b/gi)||[];
  const writingEvidence=notes.length>=400&&sources.every(s=>labels.includes(s.id))&&labels.every(id=>sources.some(s=>s.id===id))?notes:evidence;
  let sections=[];
@@ -541,9 +554,10 @@ async function generate(env,input){
  const lines=raw.split(/\n+/).map(s=>proseOnly(s).replace(/^\*\*|\*\*$/g,"").replace(/^(?:title|summary|description|category):\s*/i,"")).filter(Boolean);
  const goodTitle=lines[0]?.length>=35&&lines[0].length<=110?lines[0]:(title.length>=35?title:"A practical explanation of "+title).slice(0,110);
  const goodDescription=lines[1]?.length>=60&&lines[1].length<=240?lines[1]:null;
+ const overlaps=sourceOverlapCheck(sources);
  function normalize(){
  const seen=new Set();sections=pruneRepetition(sections).map(s=>({...s,paragraphs:s.paragraphs.flatMap(p=>{
- const text=p.text.trim();if(text.length<80||seen.has(text.toLowerCase()))return [];seen.add(text.toLowerCase());
+ const text=p.text.trim();if(text.length<80||overlaps(text)||seen.has(text.toLowerCase()))return [];seen.add(text.toLowerCase());
  if(countWords(text)<=145&&text.length<=1800)return [{...p,text}];
  const chunks=[];let current="";for(const sentence of text.split(/(?<=[.!?])\s+/)){if(current&&current.length>=80&&countWords(current+" "+sentence)>125){chunks.push(current);current="";}current+=(current?" ":"")+sentence;}if(current)chunks.push(current);
  return chunks.filter(x=>x.length>=80&&x.length<=3500).map(text=>({...p,text}));
@@ -1041,4 +1055,4 @@ export default {async scheduled(controller,env){
  const m=p.match(/^\/blogs\/articles\/([a-z0-9-]+)\/$/);if(m){const result=await readRecord(env,m[1]);if(result?.status==="published")return article(result,await relatedPosts(env,result))}
  return frame("Not found | Tanishq Singh Insights","This page is unavailable.","",'<h1>Page not found</h1><p><a href="/blogs/">Return to insights</a></p>',"",404);
  }};
-export {consolidateSections,pruneRepetition,screen,similarity,fingerprint,tableHtml,citationWriter,checkEditorialStructure,discoveryState,coverPrompt,validWebP,generateCover,saveCover,serveCover,newsCorroborated,dataCandidate,parseGeneratedPart,dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};
+export {sourceOverlapCheck,consolidateSections,pruneRepetition,screen,similarity,fingerprint,tableHtml,citationWriter,checkEditorialStructure,discoveryState,coverPrompt,validWebP,generateCover,saveCover,serveCover,newsCorroborated,dataCandidate,parseGeneratedPart,dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};
