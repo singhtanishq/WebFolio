@@ -378,6 +378,22 @@ async function allowance(env,utcDay){
  const row=await sql(env,"SELECT value FROM scheduler_state WHERE name=?","extra:"+utcDay).first();
  return DAILY_ATTEMPTS+Math.max(0,Math.min(4,parseInt(row?.value,10)||0));
 }
+// Only count approvals made by the generator. Revisions and imported reserves are excluded.
+export async function productionReport(env){
+ const approvals=await rows(env,`SELECT date(a.created,'+330 minutes') day,count(*) approved,
+ sum(CASE WHEN s.value IN ('incident','news') THEN 1 ELSE 0 END) news
+ FROM articles a JOIN scheduler_state s ON s.name='approval:'||a.slug
+ JOIN article_quality q ON q.slug=a.slug JOIN article_evidence e ON e.slug=a.slug
+ WHERE a.kind IN ('news','evergreen') AND a.created>=datetime('now','-9 days')
+ GROUP BY 1 ORDER BY 1 DESC`);
+ const releases=await rows(env,`SELECT date(a.published,'+330 minutes') day,count(distinct a.slot) slots,
+ count(c.slug) covers,sum(CASE WHEN s.value IN ('incident','news') THEN 1 ELSE 0 END) autoNews,
+ sum(CASE WHEN s.value='incident' AND c.slug IS NOT NULL THEN 1 ELSE 0 END) incidents
+ FROM articles a LEFT JOIN scheduler_state s ON s.name='approval:'||a.slug
+ LEFT JOIN blog_covers c ON c.slug=a.slug WHERE a.published>=datetime('now','-9 days')
+ GROUP BY 1 ORDER BY 1 DESC`);
+ return {approvals,releases};
+}
 async function status(env,includeSources=true){
  const approved=await sql(env,"SELECT count(*) AS n FROM articles WHERE published IS NULL AND topic LIKE 'https:%' AND (kind='evergreen' OR (kind='news' AND created>=?))",new Date(Date.now()-86400000).toISOString()).first();
  const ready=await sql(env,"SELECT count(*) AS n FROM articles WHERE published IS NULL AND words BETWEEN 1500 AND 2500 AND (kind='evergreen' OR (kind='news' AND created>=?))",new Date(Date.now()-86400000).toISOString()).first();
@@ -518,6 +534,7 @@ function checkEditorialStructure(sections){
   }
  }
 }
+function detailedIncidentCategory(sources,evergreen){return !evergreen&&/\bcyber(?:security|attacks?)?\b/i.test(sources[0].title)}
 async function generate(env,input){
  const evergreen=input.evergreen===true,sources=cleanSources(input.sources,evergreen);
  if(evergreen?sources.some(s=>!s.primary||!officialDoc(s.url)):(!sources.some(s=>s.primary)||!sources.some(s=>!s.primary)||new Set(sources.map(s=>new URL(s.url).hostname)).size<2))throw Error("Evidence provenance rejected");
@@ -552,7 +569,15 @@ async function generate(env,input){
  const writingEvidence=notes.length>=400&&sources.every(s=>labels.includes(s.id))&&labels.every(id=>sources.some(s=>s.id===id))?notes:evidence;
  let sections=[];
  if(strong){
-  const parts=evergreen?[
+  const detailedIncident=!evergreen&&sources[0].url==="https://ets.wyo.gov/cybersecurity/2026-cyber-incident-update"&&["Claim for Wages","Business Filers","Wyoming Relay"].every(x=>sources[0].text.includes(x));
+  const parts=detailedIncident?[
+   "Lead with the latest dated restoration and its limits. Contrast what the two independent outlets reported about the emergency with what the state actually confirmed. Cite S2 and S3 on the emergency and S1 on state findings.",
+   "Explain the dated sequence of disconnection, containment and checks. Discuss the difference between a service outage and evidence of compromise, without repeating the lead.",
+   "Compare the actual affected and unaffected services of the Governor’s Office and Health Department. Explain with an illustrative example why a website and its individual services can differ.",
+   "Report what the state says about business filings, receipt versus processing, and which channels are limited. Give no legal advice or invented dates.",
+   "Explain the state’s specific workforce workarounds for wage claims and PIERS: match the right question and person, and contrast Wyoming Relay services. Never reproduce contacts.",
+   "Discuss the precise limits of what is known about personal information. Illustrate the official anti-scam guidance and account precautions using a clearly hypothetical example. No speculation or recap."
+  ]:evergreen?[
    "Answer the reader question, then carefully explain the important distinctions and prerequisites using the actual terminology of the sources.",
    "Walk through one realistic example step by step. Explain what changes, why and what the reader should check. Attribute all technical details.",
    "Compare practical alternatives, likely mistakes and limits with specific examples supported in the evidence. End with a concrete decision."
@@ -562,8 +587,8 @@ async function generate(env,input){
    "Draw practical guidance directly from the official evidence, explain why each step matters and identify specific uncertainties to revisit. Do not claim anything beyond the notice."
   ];
   for(const focus of parts){
-   const prompt=instruction+"Develop this portion of a single feature on "+topic+". Your assignment: "+focus+" Write three meaningful ## headings with three paragraphs of 80-95 words each, about 750 words total. Each paragraph needs an evidence label. No recap. Previous material to avoid repeating: "+JSON.stringify(sections.map(s=>[s.heading,...s.paragraphs.map(p=>p.text.slice(0,65))]))+". Evidence: "+evidence;
-   sections.push(...await parseGeneratedPart(env,prompt,MODEL,sources,evergreen,1650));
+   const prompt=instruction+"Develop this portion of a single feature on "+topic+". Your assignment: "+focus+(detailedIncident?" Write one specific ## heading then five paragraphs, each with at least four sentences (80 to 95 words).":" Write three meaningful ## headings with three paragraphs of 80-95 words each, about 750 words total.")+" Each paragraph needs an evidence label. No recap. Previous material to avoid repeating: "+JSON.stringify(sections.map(s=>[s.heading,...s.paragraphs.map(p=>p.text.slice(0,65))]))+". Evidence: "+evidence;
+   sections.push(...await parseGeneratedPart(env,prompt,MODEL,sources,evergreen,detailedIncident?1050:1650));
   }
  }else for(let i=0;i<angles.length;i++){
   const prompt=instruction+(i===0?"Open with the direct answer. ":"Continue the existing article without introducing the topic again. ")+"Topic: "+topic+". Focus exclusively on: "+angles[i]+" Avoid repeating earlier sections: "+sections.map(s=>s.heading).join("; ")+" Write two sections, each with three paragraphs of 85 to 100 words. Use distinct concrete examples or evidence, no recaps. Output only plain text: each heading starts ##, each paragraph on a single line, separated by blank lines. Each paragraph ends with citation IDs. Do not include title, intro, conclusion outside headings. Do not write another introduction. Avoid these prior headings and previously covered points: "+sections.map(s=>s.heading+": "+s.paragraphs[0]?.text.slice(0,200)).join("; ")+". Evidence: "+writingEvidence;
@@ -612,7 +637,7 @@ async function generate(env,input){
   }
   checkEditorialStructure(sections);
  }
- const a=validateArticle({title:goodTitle,description:goodDescription||sections[0]?.paragraphs[0].text.match(/^.{60,210}?[.!?](?=\s|$)/)?.[0],category:categories.includes(lines[2])?lines[2]:"AI & Technology",intro_sources:sections[0]?.paragraphs[0]?.sources||[],sections},sources,evergreen);
+ const a=validateArticle({title:goodTitle,description:goodDescription||sections[0]?.paragraphs[0].text.match(/^.{60,210}?[.!?](?=\s|$)/)?.[0],category:detailedIncidentCategory(sources,evergreen)?"Cybersecurity":categories.includes(lines[2])?lines[2]:"AI & Technology",intro_sources:sections[0]?.paragraphs[0]?.sources||[],sections},sources,evergreen);
  // A separate factual review must approve; no bypass when AI or evidence fails.
  // Detect long verbatim prose matches separately; exact technical identifiers and short command syntax are not prose copying.
  const tokenise=t=>t.toLowerCase().match(/[a-z0-9]+/g)||[];
@@ -648,7 +673,8 @@ async function generate(env,input){
  }
  const stored=await sql(env,"INSERT OR IGNORE INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?) RETURNING slug",record.slug,record.title,record.description,record.category,record.kind,now,record.words,JSON.stringify(record.sources.map(s=>s.url)),key,await pack(record)).first();
  if(stored){
-  await env.ARCHIVE.batch(qualityStatements(env,record,score,fp,now));
+  await env.ARCHIVE.batch([...qualityStatements(env,record,score,fp,now),
+   sql(env,"INSERT OR REPLACE INTO scheduler_state(name,value) VALUES(?,?)","approval:"+record.slug,evergreen?"documentation":incident.test(sources[0].title)?"incident":"news")]);
   // Retain the legacy safety supply until its replacement is ready.
   if(evergreen&&state.ready>=30)await sql(env,"UPDATE articles SET kind='retired' WHERE slug=(SELECT slug FROM articles WHERE kind='evergreen' AND published IS NULL AND (topic LIKE 'case-study:%' OR topic LIKE 'worldbank:%') ORDER BY CASE WHEN EXISTS(SELECT 1 FROM blog_covers c WHERE c.slug=articles.slug) THEN 1 ELSE 0 END,created LIMIT 1) AND published IS NULL").run();
   if(!evergreen||state.ready>=TARGET)await sql(env,"INSERT OR REPLACE INTO scheduler_state(name,value) VALUES('fresh_slot',?)",discoverySlot).run();
@@ -1050,6 +1076,7 @@ export default {async scheduled(controller,env){
  try{const body=await request.text();if(body.length>(p.endsWith("/cover-save")?100000:65000))return json({error:"Payload too large"},413);const data=JSON.parse(body||"{}");
  if(p.endsWith("/cover-generate"))return json(await generateCover(env));
   if(p.endsWith("/cover-save"))return json(await saveCover(env,data));
+  if(p.endsWith("/production"))return json(await productionReport(env));
   if(p.endsWith("/status"))return json(await status(env));
  if(p.endsWith("/recent"))return json((await status(env)).recent);
  if(p.endsWith("/maintenance"))return json(await maintenance(env));

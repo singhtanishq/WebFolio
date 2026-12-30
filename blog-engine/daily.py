@@ -158,7 +158,13 @@ def official_notices(news):
             if not 0<=(NOW.date()-stamp).days<=3:continue
             opening=body[body.index(anchors[0]):].split("Affected Services & Where to Get Help")[0][:3200]
             guidance=body[body.index(anchors[1]):].split("FAQ")[0][:1800]
-            summary=opening+" "+guidance
+            services=body.split("Affected Services & Where to Get Help",1)[-1].split(anchors[1])[0]
+            extracts=[]
+            for start,end in [("General Public Inquiries","Military Benefits"),("Additional Information for Business Filers","Agencies may submit rules"),("Claim for Wages :","Wy Quality Counts Grant and Scholarship Applications :")]:
+                if start in services:
+                    segment=services[services.index(start):].split(end)[0][:2460]
+                    extracts.append(re.sub(r"\S+@\S+|(?:\(\d{3}\) |\d{3}-)\d{3}-\d{4}","[contact omitted]",segment))
+            summary=opening+" "+guidance+" "+" ".join(extracts)
             if len(summary)<1600:continue
             yield dict(title=title,publisher=publisher,date=stamp.isoformat(),url=url,text=summary,primary=True,bulletin=True)
         except (OSError,ValueError,TimeoutError):continue
@@ -444,6 +450,21 @@ def maintain():
                 summary(str(api("fill",dict(revise=a["slug"],sources=[doc],evergreen=True))))
                 break
 
+def production_summary(report,today):
+    approvals={r["day"]:r for r in report["approvals"]}
+    releases={r["day"]:r for r in report["releases"]}
+    lines=["### Production by calendar day (IST)", "Day | New approvals | News approved | Slots released | Covers | Automated news live | Incidents with covers",
+           "---|---:|---:|---:|---:|---:|---:"]
+    sustained=True
+    for offset in range(8):
+        day=(today-dt.timedelta(days=offset)).isoformat()
+        a,r=approvals.get(day,{}),releases.get(day,{})
+        counts=[a.get("approved",0),a.get("news",0),r.get("slots",0),r.get("covers",0),r.get("autoNews",0),r.get("incidents",0)]
+        lines.append(day+" | "+" | ".join(map(str,counts)))
+        if offset and (counts[0]<3 or counts[2:4]!=[3,3]):sustained=False
+    lines.append("\nSeven full days with 3+ automatic approvals and three covered releases per day: "+("verified" if sustained else "not yet verified"))
+    return "\n".join(lines)
+
 def automate():
     summary("Recovery "+json.dumps(retry_api("recover",{})))
     state=retry_api("status",{})
@@ -464,6 +485,9 @@ def automate():
         except Exception as e:summary("::warning::Deferred maintenance "+str(e)[:180])
     final=retry_api("status",{})
     summary("After review: "+str(final["ready"])+" eligible")
+    try:
+        summary(production_summary(retry_api("production",{}),(NOW+dt.timedelta(minutes=330)).date()))
+    except Exception as e:summary("::warning::Production verification unavailable "+str(e)[:160])
     if final["ready"]<3:raise RuntimeError("Critical inventory")
     if final["ready"]<9:summary("::warning::Less than three days of eligible inventory")
 

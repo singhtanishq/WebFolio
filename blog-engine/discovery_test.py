@@ -3,6 +3,15 @@ from unittest.mock import patch
 import daily
 
 class Discovery(unittest.TestCase):
+    def test_production(self):
+        today=daily.NOW.date()
+        days=[(today-daily.dt.timedelta(days=n)).isoformat() for n in range(1,8)]
+        report=dict(releases=[dict(day=d,slots=3,covers=3) for d in days],approvals=[])
+        self.assertIn("not yet verified",daily.production_summary(report,today))
+        report["approvals"]=[dict(day=d,approved=3) for d in days]
+        self.assertNotIn("not yet verified",daily.production_summary(report,today))
+        report["releases"][1]["covers"]=2
+        self.assertIn("not yet verified",daily.production_summary(report,today))
     def test_bulletin_requires_local_corroboration(self):
         self.assertTrue(daily.SENSITIVE.search(daily.BULLETINS[0][2]))
         feeds=[dict(primary=False,url="https://"+h+"/news",title="State of Utah cyber emergency") for h in ("one.org","two.org")]
