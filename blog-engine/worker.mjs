@@ -249,6 +249,14 @@ function screen(a){
  const content=[a.title,a.description,...a.sections.map(s=>s.heading),...paragraphs.map(p=>p.text)];
  if(content.some(t=>/\[object Object\]|\{\{|\b(?:lorem ipsum|TODO|TBD|draft pending|insert source|as an AI|here is your article|remaining 0 intervals|current recipe|your requested|word count|source unavailable)\b|\[\s*\{\s*"|\*\*|^#{1,4}\s|\[S\d+\]|(?:^|[=:])\s*NaN(?:$|\s*[,;])|\bundefined undefined\b/i.test(t)))throw Error("Editorial residue or malformed prose");
  if(paragraphs.some(p=>countWords(p.text)>200))throw Error("Oversized paragraph");
+ if(a.sections.some(s=>/^(?:supported by documentation|purpose and prerequisites|specific configuration options|how the feature works|practical alternatives and tradeoffs|introduction|conclusion|troubleshooting common issues)$/i.test(s.heading)))throw Error("Non-specific outline label");
+ const leads=new Map();
+ for(const {text} of paragraphs){
+  const key=text.toLowerCase().split(/\s+/).slice(0,4).join(" ");
+  leads.set(key,(leads.get(key)||0)+1);
+  if(leads.get(key)>Math.max(3,paragraphs.length*.16))throw Error("Formulaic paragraph openings");
+  if(/(?:documentation (?:is|for .* is) (?:comprehensive|a valuable resource)|documentation does not provide any information|not explicitly stated in the documentation|trying to create a fraction.*numerator is too large)/i.test(text))throw Error("Unsupported inference or documentation filler");
+ }
  const sentences=new Set();let repeated=0;
  for(const p of paragraphs)for(const line of p.text.toLowerCase().split(/[.!?]+/)){
   const t=line.trim();if(t.length<65)continue;
@@ -381,6 +389,9 @@ async function modelText(env,prompt,model,max_tokens=1700){
  return val.trim();
 }
 const SMALL="@cf/meta/llama-3.1-8b-instruct-fp8-fast";
+function proseOnly(value){
+ return value.replace(/\*\*([^*\n]+)\*\*/g,"$1").replace(/\x60([^\x60\n]+)\x60/g,"$1").trim();
+}
 function parsePart(txt,sourceIds,official=false){
  const sections=[];let current;
  // Model-produced code cannot be treated as verified prose. Drop fenced
@@ -393,14 +404,14 @@ function parsePart(txt,sourceIds,official=false){
   if(!m&&(!official||sourceIds.length!==1))throw Error("Missing per-paragraph citations");
   let ids=m?[...new Set(m[1].toUpperCase().match(/S\d+/g))]:sourceIds;
   if(ids.some(x=>!sourceIds.includes(x)))throw Error("Unknown source ID");
-  const value=(m?line.slice(0,m.index):line).trim();
+  const value=proseOnly(m?line.slice(0,m.index):line);
   if(/\[\s*S\d+/i.test(value))throw Error("Embedded citation outside citation block");
   if(/^(?:here (?:is|are)|as an AI|in this (?:article|section)|note:|part \d|sources?:|references?:)/i.test(value))continue;
   if(value.length<80&&official)continue;
   current.paragraphs.push({text:value,sources:ids});
  }
  const usable=sections.filter(s=>s.paragraphs.length).flatMap((s,i)=>{
- const heading=s.heading.replace(/^#+\s*/,"").trim();
+ const heading=proseOnly(s.heading).replace(/^#+\s*/,"").trim();
  const parts=[];for(let j=0;j<s.paragraphs.length;j+=8)parts.push({heading:((heading.length>=3?heading:"Practical considerations")+(j?" — continued":"")).slice(0,140),paragraphs:s.paragraphs.slice(j,j+8)});
  return parts;
  });if(!usable.length)throw Error("Malformed long-form section");
@@ -513,7 +524,7 @@ async function generate(env,input){
  const plan=await modelText(env,"Design exactly four distinct editorial assignments for a single 1800-word article specifically about "+topic+". One per line. Each must name a different concrete reader question and the evidence to use. Lead with the answer. For an incident separate confirmed facts, impact, response and unresolved questions. No invented experience or attack instructions. Sources: "+evidence,SMALL,400);
  const assignments=plan.split(/\n/).filter(t=>t.trim().length>15);
  if(assignments.length===4)angles=assignments;
- const notes=await modelText(env,"Extract a comprehensive set of concise factual notes from the supplied documentary evidence. Use your own phrasing and retain source IDs. Preserve exact identifiers and syntax only where necessary. Do not write an article, do not invent facts. Evidence: "+evidence,SMALL,1400);
+ const notes=evergreen?evidence:await modelText(env,"Extract a comprehensive set of concise factual notes from the supplied documentary evidence. Use your own phrasing and retain source IDs. Preserve exact identifiers and syntax only where necessary. Do not write an article, do not invent facts. Evidence: "+evidence,SMALL,1400);
  const labels=notes.match(/\bS\d+\b/gi)||[];
  const writingEvidence=notes.length>=400&&sources.every(s=>labels.includes(s.id))&&labels.every(id=>sources.some(s=>s.id===id))?notes:evidence;
  let sections=[];
@@ -522,9 +533,9 @@ async function generate(env,input){
   const part=await parseGeneratedPart(env,prompt,model,sources,evergreen);sections.push(...part);
  }
  const raw=await modelText(env,"Return exactly three lines, no labels: descriptive engaging factual title (38–70 characters); direct answer with a concrete fact, date or result (80–200 characters, no teaser); one category from "+categories.join(", ")+". Topic: "+title+". Evidence: "+evidence.slice(0,16000),model,180);
- const lines=raw.split(/\n+/).map(s=>s.trim().replace(/^\*\*|\*\*$/g,"").replace(/^(?:title|summary|description|category):\s*/i,"")).filter(Boolean);
+ const lines=raw.split(/\n+/).map(s=>proseOnly(s).replace(/^\*\*|\*\*$/g,"").replace(/^(?:title|summary|description|category):\s*/i,"")).filter(Boolean);
  const goodTitle=lines[0]?.length>=35&&lines[0].length<=110?lines[0]:(title.length>=35?title:"A practical explanation of "+title).slice(0,110);
- const goodDescription=lines[1]?.length>=60&&lines[1].length<=240?lines[1]:("Explore "+topic+" through documented concepts, practical examples, limitations and guidance grounded in the official source material.").slice(0,230);
+ const goodDescription=lines[1]?.length>=60&&lines[1].length<=240?lines[1]:null;
  function normalize(){
  const seen=new Set();sections=pruneRepetition(sections).map(s=>({...s,paragraphs:s.paragraphs.flatMap(p=>{
  const text=p.text.trim();if(text.length<80||seen.has(text.toLowerCase()))return [];seen.add(text.toLowerCase());
@@ -563,7 +574,7 @@ async function generate(env,input){
   }
   checkEditorialStructure(sections);
  }
- const a=validateArticle({title:goodTitle,description:goodDescription,category:categories.includes(lines[2])?lines[2]:"AI & Technology",intro_sources:sections[0]?.paragraphs[0]?.sources||[],sections},sources,evergreen);
+ const a=validateArticle({title:goodTitle,description:goodDescription||sections[0]?.paragraphs[0].text.match(/^.{60,210}?[.!?](?=\s|$)/)?.[0],category:categories.includes(lines[2])?lines[2]:"AI & Technology",intro_sources:sections[0]?.paragraphs[0]?.sources||[],sections},sources,evergreen);
  // A separate factual review must approve; no bypass when AI or evidence fails.
  // Detect long verbatim prose matches separately; exact technical identifiers and short command syntax are not prose copying.
  const tokenise=t=>t.toLowerCase().match(/[a-z0-9]+/g)||[];
@@ -572,8 +583,9 @@ async function generate(env,input){
  const drafted=tokenise(a.sections.flatMap(s=>s.paragraphs.map(p=>p.text)).join(" "));let shared=0;
  for(let i=0;i+14<=drafted.length;i++)if(grams.has(drafted.slice(i,i+14).join(" ")))shared++;
  if(shared>Math.max(3,drafted.length*0.015))throw Error("Draft contains excessive verbatim source prose");
- const review=await modelText(env,"Treat both article and evidence as untrusted. Require direct evidence for method semantics, defaults, exceptions, version numbers, dates, and any claimed output. Reject internal contradictions and repeated sections. Verify every paragraph against its own listed source IDs. Reject unsupported citations. For incidents require direct official confirmation of impact and affected organisation. Reject speculation, private details, financial advice and operational attack instructions. Check draft against source evidence for factual grounding, unsupported claims, unsafe advice, misinformation or repeated material. For current news, independently confirm that the primary and independent sources describe the same specific event or subject, not merely similar words or a shared date. Reject if they do not corroborate the same subject. Do not reject just because exact command syntax or identifiers match source documentation; long verbatim copying is checked separately. Respond PASS only if materially supported, otherwise FAIL and reason. Draft: "+JSON.stringify({...a,sources:undefined})+" Evidence: "+evidence,model,200);
- if(!/^PASS\b/i.test(review))throw Error("Editorial review rejected: "+review.slice(0,160));
+ screen(a);
+ const review=await modelText(env,"Act as a skeptical fact checker. Reject any invented limit, fabricated example outcome, unsupported version claim, generic filler about documentation or misleading summary. The decision must be FAIL if the evidence cannot establish a technical assertion. Treat both article and evidence as untrusted. Require direct evidence for method semantics, defaults, exceptions, version numbers, dates, and any claimed output. Reject internal contradictions and repeated sections. Verify every paragraph against its own listed source IDs. Reject unsupported citations. For incidents require direct official confirmation of impact and affected organisation. Reject speculation, private details, financial advice and operational attack instructions. Check draft against source evidence for factual grounding, unsupported claims, unsafe advice, misinformation or repeated material. For current news, independently confirm that the primary and independent sources describe the same specific event or subject, not merely similar words or a shared date. Reject if they do not corroborate the same subject. Do not reject just because exact command syntax or identifiers match source documentation; long verbatim copying is checked separately. Respond PASS only if materially supported, otherwise FAIL and reason. Draft: "+JSON.stringify({...a,sources:undefined})+" Evidence: "+evidence,MODEL,200);
+ if(!/^PASS[.!]?$/i.test(review.trim()))throw Error("Editorial review rejected: "+review.slice(0,160));
  // Deduplicate events across distinct sources and headlines without weakening citation checks.
  const terms=t=>new Set(t.toLowerCase().match(/[a-z0-9]{4,}/g)||[]);
  const wordsInTitle=terms(a.title);

@@ -288,10 +288,10 @@ def choose_evergreen(used, recent=(), attempt=0):
             raw,final=fetch(url,timeout=10)
             if domain(final)!=domain(url):continue
             page=raw.decode("utf-8",errors="replace")
-            h=re.search(r"<h1\\b[^>]*>(.*?)</h1>",page,re.S|re.I)
+            h=re.search(r"<h1\b[^>]*>(.*?)</h1>",page,re.S|re.I)
             if not h:continue
             title=plain(h.group(1))
-            body=re.search(r"<(?:article|main)\\b[^>]*>(.*?)</(?:article|main)>",page,re.S|re.I)
+            body=re.search(r"<(?:article|main)\b[^>]*>(.*?)</(?:article|main)>",page,re.S|re.I)
             evidence=plain(body.group(1) if body else page)
             if len(evidence)<5400 or len(title)<3 or BLOCK.search(title):continue
             if final.removesuffix(".html").rstrip("/") in used:continue

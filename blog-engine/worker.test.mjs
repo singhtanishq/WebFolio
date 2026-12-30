@@ -338,3 +338,10 @@ test("duplicate topic headings merge without dropping cited paragraphs",()=>{
  const sections=consolidateSections([{heading:"Queue time",paragraphs:[a]},{heading:"Queue time!",paragraphs:[b]}]);
  assert.deepEqual(sections,[{heading:"Queue time",paragraphs:[a,b]}]);
 });
+test("format cleanup retains prose and only verified citation IDs",async()=>{
+ const {parseGeneratedPart}=await import("./worker.mjs");
+ const text="The **documented workflow** provides a clear starting point for this specific comparison between two implementations.";
+ const AI={run:async()=>({response:"## An example\n"+text+" [S1]"})};
+ const out=await parseGeneratedPart({AI},"","",[{id:"S1"}],true);
+ assert.deepEqual(out[0].paragraphs,[{text:text.replaceAll("**",""),sources:["S1"]}]);
+});

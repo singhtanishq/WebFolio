@@ -20,6 +20,14 @@ class Discovery(unittest.TestCase):
         recent=[{"sourceURLs":["https://docs.python.org/3/library/venv.html"]}]
         self.assertEqual(daily.rank_guides(options,recent,3)[0][1],"git")
 
+    def test_document_parser(self):
+        url="https://docs.python.org/3/library/logging.html"
+        page=b"<h1 class='heading'>Logging</h1><main>"+b"Log an error. "*500+b"</main>"
+        with patch.object(daily,'DOC_INDEXES',[]),patch.object(daily,'GUIDES',[(url,'Logging')]),patch.object(daily,'fetch',return_value=(page,url)):
+            docs=daily.choose_evergreen([])
+            self.assertEqual(docs[0]['url'],url)
+            self.assertTrue(docs[0]['text'].startswith('Log an error.'))
+
     def test_events(self):
         self.assertFalse(daily.BLOCK.search("Bank confirms ransomware attack"))
         self.assertTrue(daily.match({"title":"ExamplePay reports data breach"},{"title":"ExamplePay hacked in December"}))
