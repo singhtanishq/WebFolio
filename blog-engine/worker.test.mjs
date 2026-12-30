@@ -313,3 +313,12 @@ test("citation deduplication, escaping, editorial residue and article similarity
  assert.equal(similarity(fingerprint(a),fingerprint(a)),1);
  a.sections[0].paragraphs[0].text="remaining 0 intervals";assert.throws(()=>screen(a),/residue/);
 });
+
+import {pruneRepetition} from "./worker.mjs";
+test("a repeated lead is removed before counting words and retains other source IDs",()=>{
+ const first="A queue of pending jobs can grow while a slow runner processes its current task before accepting another request.";
+ const make=(text,id)=>({text,sources:[id]});
+ const a=make(first+" Inspect the queue.","S1"),b=make(first+" Run the tool.","S2"),c=make("Consider how a run is cancelled.","S3");
+ const r=pruneRepetition([{heading:"One",paragraphs:[a]},{heading:"Two",paragraphs:[b,c]}]);
+ assert.deepEqual(r.map(s=>s.paragraphs),[[a],[c]]);
+});
