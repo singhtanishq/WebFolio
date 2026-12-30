@@ -146,9 +146,9 @@ test("replenishment stops at inventory target and resumes after consumption",asy
  const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
  const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}},env={ARCHIVE};
  const now=new Date().toISOString(),insert=db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?)");
- for(let i=0;i<30;i++)insert.run("test-"+i,"Synthetic test "+i,"test","AI & Technology","evergreen",now,1600,"[]","test:"+i,"{}");
+ for(let i=0;i<60;i++)insert.run("test-"+i,"Synthetic test "+i,"test","AI & Technology","evergreen",now,1600,"[]","test:"+i,"{}");
  assert.equal((await replenishCase(env)).reason,"inventory-target");await runSlot(env,"2020-01-01T07");
- assert.equal((await replenishCase(env)).prepared,true);assert.equal((await status(env)).ready,30);
+ assert.equal((await replenishCase(env)).prepared,true);assert.equal((await status(env)).ready,60);
 });
 
 import {dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS} from "./worker.mjs";
@@ -249,7 +249,7 @@ test("full safety queue leaves bounded discovery capacity and rotates covered to
  const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
  const env={ARCHIVE,AI:{run:async()=>{throw Error("simulated model outage")}}};
  const insert=db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?)");
- for(let i=0;i<30;i++){
+ for(let i=0;i<60;i++){
    insert.run("test-"+i,"Test "+i,"demo",i===5?"Global Developments":"AI & Technology","evergreen","2026-12-01",1620,"[]","case:"+i,"{}");
    db.prepare("INSERT INTO blog_covers(slug,bytes,created) VALUES(?,?,?)").run("test-"+i,12000,"2026-12-01");
  }
@@ -260,7 +260,7 @@ test("full safety queue leaves bounded discovery capacity and rotates covered to
  }
  assert.equal((await discoveryState(env)).discoveryRemaining,0);
  assert.equal((await generate(env,evidence)).prepared,false);
- assert.equal((await status(env)).ready,30);
+ assert.equal((await status(env)).ready,60);
  assert.match((await runSlot(env,"2026-12-30T07")).url,/test-0\/$/);
  assert.match((await runSlot(env,"2026-12-30T15")).url,/test-5\/$/);
  db.prepare("UPDATE articles SET kind='news',created=? WHERE slug='test-8'").run(new Date().toISOString());
@@ -300,4 +300,16 @@ test("reject boilerplate, repeated openings and flattened code before review",as
  assert.throws(()=>checkEditorialStructure([section("One","first"),section("One!","second")]),/heading/);
  assert.throws(()=>checkEditorialStructure([section("Output","Example "+String.fromCharCode(96).repeat(3)+"python x = 1")]),/Unrenderable/);
  checkEditorialStructure([section("Which mapping changes?",prefix),section("Looking up a missing key","A separate example.")]);
+});
+
+import {citationWriter,screen,similarity,fingerprint,tableHtml} from "./worker.mjs";
+test("citation deduplication, escaping, editorial residue and article similarity",()=>{
+ const s={id:"S1",url:"https://example.org/",title:"Document <1>"};
+ const cite=citationWriter({sources:[s]});
+ assert.match(cite(["S1","S1"]),/Document &lt;1&gt;/);
+ assert.equal(cite(["S1"]),"");
+ assert.match(tableHtml([["Units"],["<x>"]]),/<th.*scope="col".*&lt;x&gt;/);
+ const a={title:"X",description:"Description",sections:[{heading:"Answer",paragraphs:[{text:"An example with enough words for comparing two drafts as a basic regression test."}]}]};
+ assert.equal(similarity(fingerprint(a),fingerprint(a)),1);
+ a.sections[0].paragraphs[0].text="remaining 0 intervals";assert.throws(()=>screen(a),/residue/);
 });

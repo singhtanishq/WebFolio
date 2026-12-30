@@ -23,6 +23,15 @@ from pathlib import Path
 BASE = "https://tanishqsingh.in/blogs/_api/"
 AUDIENCE = "webfolio-blog-engine"
 FEEDS = [
+    ("RBI", "https://www.rbi.org.in/pressreleases_rss.xml", True),
+    ("OpenAI", "https://openai.com/news/rss.xml", True),
+    ("Cloudflare", "https://blog.cloudflare.com/rss/", True),
+    ("Microsoft Security", "https://www.microsoft.com/en-us/security/blog/feed/", True),
+    ("CISA", "https://www.cisa.gov/cybersecurity-advisories/all.xml", True),
+    ("AWS", "https://aws.amazon.com/about-aws/whats-new/recent/feed/", True),
+    ("Google Cloud", "https://status.cloud.google.com/feed.atom", True),
+    ("BleepingComputer", "https://www.bleepingcomputer.com/feed/", False),
+    ("SecurityWeek", "https://www.securityweek.com/feed/", False),
     ("PIB India", "https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=1", True),
     ("NOAA", "https://www.noaa.gov/rss.xml", True),
     ("USGS", "https://www.usgs.gov/news/feed", True),
@@ -53,7 +62,10 @@ FEEDS = [
 ]
 TREND_FEEDS = ["https://trends.google.com/trending/rss?geo=IN","https://trends.google.com/trending/rss?geo=US","https://trends.google.com/trending/rss?geo=GB"]
 STOP = set("a an as at be by for from has how in into is it its of on or our says that the this to was what when where which who why will with you your new latest launches launched launch first unveils announces announced today update updates report reports company india world technology tech research study news year years review roundup round latest highlights recap look looking back update today weekly daily month annual best top biggest major events event story stories".split())
-BLOCK = re.compile(r"\b(election|war|attack|shooting|killed|death|terror|vaccine|diagnosis|treatment|disease|medical|suicide|rape|murder|alleged|lawsuit|stock|stocks|shares|rate cut|interest rate|crypto|earthquake|casualties|court|arrest|bomb|missile|exploit|vulnerability|ransomware|bankruptcy|scandal|fraud|fire|crash)\b", re.I)
+BLOCK = re.compile(r"\b(election|war|shooting|killed|death|terror|vaccine|diagnosis|treatment|disease|medical|suicide|rape|murder|alleged|lawsuit|earthquake|casualties|court|arrest|bomb|missile|fire|crash)\b", re.I)
+SENSITIVE=re.compile(r"\b(bank|banking|fraud|breach|attack|ransomware|hacking|hacked|leak|cyberattack|crypto|vulnerability|exploit|stock|shares)\b",re.I)
+DISCOVERED=[]
+NEWS=[]
 NOW = dt.datetime.now(dt.timezone.utc)
 class Text(HTMLParser):
     def __init__(self): super().__init__(convert_charrefs=True); self.parts=[];self.skip=0
@@ -120,9 +132,13 @@ def discover_gdelt(phrase):
         data,_=fetch("https://api.gdeltproject.org/api/v2/doc/doc?"+q,limit=300000,timeout=12)
         return len(json.loads(data).get("articles",[]))
     except Exception:return 0
+def event_words(item):
+    aliases={"hacked":"breach","leak":"breach","leaked":"breach","hacking":"breach","outages":"outage","disruption":"outage","restores":"restore","restored":"restore","rbi":"reservebank","launches":"release","releases":"release"}
+    title=re.sub(r"reserve bank of india","reservebank",item["title"],flags=re.I)
+    return {aliases.get(w,w) for w in tokens(title)}
 def match(a,b):
-    ta,tb=tokens(a["title"]),tokens(b["title"]);shared=ta&tb
-    return len(shared)>=3 and len(shared)/max(1,min(len(ta),len(tb)))>=.5
+    ta,tb=event_words(a),event_words(b);shared=ta&tb
+    return len(shared)>=2 and len(shared)/max(1,min(len(ta),len(tb)))>=.38 and bool(shared-{"bank","breach","data","release","outage","service","users","security","restore","access","global"})
 def retrieve(s):
     # RSS summaries are public discovery excerpts, not complete article bodies.
     # Retrieve the linked page only for a primary publisher; never bypass a paywall.
@@ -137,7 +153,7 @@ def retrieve(s):
                 if len(body)>250:s["text"]=(s["text"]+" "+body)[:3200]
         # Independent sources: use only their provided RSS excerpts.
         s["url"]=final
-        if len(s["text"])<500:return None
+        if len(s["text"])<(500 if s["primary"] else 210):return None
         return s
     except Exception:return None
 def choose(recent=()):
@@ -145,6 +161,7 @@ def choose(recent=()):
     with ThreadPoolExecutor(max_workers=8) as p:
         news=[s for batch in p.map(sources,FEEDS) for s in batch]
         trends=[t for batch in p.map(trend_titles,TREND_FEEDS) for t in batch]
+    NEWS.extend(news)
     trend_tokens=[tokens(t) for t in trends]
     candidates=[]
     for a in news:
@@ -157,9 +174,12 @@ def choose(recent=()):
     candidates.sort(key=lambda row:row[0],reverse=True)
     for _,a,matches in candidates[:15]:
         # Get independent corroboration, plus the primary source.
+        DISCOVERED.append(dict(title=a["title"],publisher=a["publisher"]))
         group=[a]+matches[:4]
         with ThreadPoolExecutor(max_workers=5) as p: selected=[s for s in p.map(retrieve,group) if s]
-        selected=list({s["url"]:s for s in selected if s["url"] not in used and len(s["text"])>=500}.values())
+        selected=list({s["url"]:s for s in selected if s["url"] not in used and len(s["text"])>=(500 if s["primary"] else 210)}.values())
+        if SENSITIVE.search(a["title"]) and (len({domain(s["url"]) for s in selected})<3 or a["publisher"] not in {"RBI","CISA","Microsoft Security","Cloudflare","Google Cloud","AWS","PIB India","GitHub Blog","OpenAI"}):continue
+        if sum(len(s["text"]) for s in selected)<2000:continue
         if len(selected)>=2 and selected[0]["primary"] and any(not s["primary"] for s in selected) and len({domain(s["url"]) for s in selected})>=2:
             phrase=" ".join(sorted(tokens(a["title"]))[:4]);coverage=discover_gdelt(phrase) if phrase else 0
             print(f"Selected: {a['title']} (GDELT discovery matches: {coverage})",file=sys.stderr)
@@ -314,54 +334,62 @@ def attempt_ai(state):
         summary("::warning::Optional AI draft rejected or unavailable: "+message)
         return False
 
+def inspect_source(url):
+    import hashlib
+    try:
+        data,_=fetch(url,2_000_000,10)
+        raw=data.decode("utf-8","replace")
+        match=re.search(r"<(?:main|article)\b[^>]*>(.*?)</(?:main|article)>",raw,re.S|re.I)
+        content=plain(match.group(1) if match else raw)
+        return dict(url=url,status=200,digest=hashlib.sha256(content.encode()).hexdigest())
+    except urllib.error.HTTPError as e:return dict(url=url,status=e.code,digest="")
+    except Exception:return dict(url=url,status=0,digest="")
+
+def maintain():
+    work=retry_api("maintenance",{})
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        links=list(workers.map(inspect_source,work["urls"]))
+    report=retry_api("monitor",dict(links=links,due=work["due"],candidates=DISCOVERED[:10]))
+    summary("Source monitoring "+json.dumps(report)[:1500])
+    changed={r["url"] for r in report["review"] if r["status"]==200}
+    for a in work["due"]:
+        urls=json.loads(a["source_urls"])
+        if not urls:continue
+        if a["kind"] in ("news","legacy"):
+            followups=[x for x in NEWS if x["primary"] and x["url"] not in urls and match(x,a) and x["date"]>=a["published"][:10] and domain(x["url"]) in {domain(u) for u in urls}]
+            if not followups:continue
+            lead=followups[0]
+            others=[x for x in NEWS if not x["primary"] and match(x,lead)]
+            if not others:continue
+            evidence=[retrieve(x.copy()) for x in [lead]+others[:3]]
+            previous=retrieve(dict(title=a["title"],primary=True,date=a["published"][:10],url=urls[0],publisher=domain(urls[0]),text=""))
+            if not previous:continue
+            evidence=[x for x in evidence if x]+[previous]
+            if len(evidence)<3 or evidence[0]["url"]==previous["url"]:continue
+            summary(str(api("fill",dict(revise=a["slug"],sources=evidence,evergreen=False))))
+            break
+        if a["topic"].startswith("https:") and urls[0] in changed and len(urls)==1:
+            doc=retrieve(dict(title=a["title"],primary=True,date=NOW.date().isoformat(),url=urls[0],publisher=domain(urls[0]),text=""))
+            if doc:
+                summary(str(api("fill",dict(revise=a["slug"],sources=[doc],evergreen=True))))
+                break
+
 def automate():
-    # Recover before generating content; no manual action or future-slot publication.
-    summary("# Recovery\n"+json.dumps(retry_api("recover",{}),indent=2))
+    summary("Recovery "+json.dumps(retry_api("recover",{})))
     state=retry_api("status",{})
-    initial=state["ready"]
-    target=state["target"]
-    summary(f"Inventory before: {initial} / {target}")
-    # Worker slot state survives late, skipped or duplicated GitHub schedules.
-    # A first attempt can discover news. A second tries official documentation.
-    accepted=0
-    if (initial >= 9 or state.get("caseRemaining")==0) and initial<state.get("discoveryLimit",target) and (state.get("discoveryRemaining",0)>0 or initial<9) and state.get("attemptsRemaining",0)>0:
-        accepted=int(attempt_ai(state))
-    if initial>=target:
-        summary("Safety reserve full. Fresh articles admitted this run: "+str(accepted))
-        return
-    max_batch=min(8,target-initial)
-    for i in range(max_batch):
-        if accepted>=max_batch:break
-        try:
-            result=retry_api("data",{})
-        except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError) as e:
-            result={"prepared":False,"reason":"Official data path temporarily unavailable: "+str(e)}
-        summary("# Official data analysis\n"+json.dumps(result,indent=2))
-        if not result.get("prepared") and result.get("reason") not in ("inventory-target","inventory-target-or-concurrent-update"):
-            result=retry_api("case",{})
-            summary("# Executable tutorial fallback\n"+json.dumps(result,indent=2))
-        if result.get("prepared") is True:
-            accepted+=1
-        elif result.get("reason") in ("inventory-target","inventory-target-or-concurrent-update"):
-            break
-        elif result.get("reason")=="case-catalogue-exhausted":
-            # Dynamic news and documentation discovery continues after the local catalogue.
-            fresh=retry_api("status",{})
-            if accepted==0 and fresh.get("attemptsRemaining",0)>0:
-                accepted+=int(attempt_ai(fresh))
-            break
-        else:
-            # An interrupted/concurrent request is harmless but must not be a false green.
-            continue
-    summary("# Recovery after generation\n"+json.dumps(retry_api("recover",{}),indent=2))
+    ready,target=state["ready"],state["target"]
+    summary(f"Eligible inventory {ready} / {target}")
+    fresh=state.get("discoveryRemaining",0)
+    if ready<state.get("discoveryLimit",target) and state.get("attemptsRemaining",0)>0 and (fresh or ready<target):
+        if not attempt_ai(state):summary("::warning::No draft approved. Inspect evidence and rejection reasons.")
+    if ready<9:
+        summary("Emergency supply "+json.dumps(retry_api("case",{})))
+    if "usedURLs" in state:
+        try:maintain()
+        except Exception as e:summary("::warning::Deferred maintenance "+str(e)[:180])
     final=retry_api("status",{})
-    summary(f"# Inventory after: {final['ready']} / {target}; accepted in this run: {accepted}")
-    if final["ready"]<3:
-        raise RuntimeError("Critical: fewer than three eligible articles remain")
-    if accepted==0 and final["ready"]<target:
-        raise RuntimeError("No new eligible article admitted below target; check generation and catalogue")
-    if final["ready"]<9:
-        summary("::warning::Less than three days of ready inventory")
-    summary("Replenishment verified against the production database.")
+    summary("After review: "+str(final["ready"])+" eligible")
+    if final["ready"]<3:raise RuntimeError("Critical inventory")
+    if final["ready"]<9:summary("::warning::Less than three days of eligible inventory")
 
 if __name__=="__main__":automate()

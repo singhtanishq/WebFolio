@@ -13,3 +13,14 @@ CREATE TABLE IF NOT EXISTS blog_covers (slug TEXT PRIMARY KEY REFERENCES article
 CREATE TABLE IF NOT EXISTS cover_attempts (slug TEXT PRIMARY KEY REFERENCES articles(slug),attempted TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS cover_daily_attempts (id TEXT PRIMARY KEY,day TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS cover_daily_day ON cover_daily_attempts(day);
+
+CREATE TABLE IF NOT EXISTS article_revisions AS SELECT *,CAST(NULL AS TEXT) AS saved_at,CAST(NULL AS TEXT) AS reason FROM articles WHERE 0;
+CREATE UNIQUE INDEX IF NOT EXISTS revision_keys ON article_revisions(slug,saved_at);
+
+CREATE TABLE IF NOT EXISTS article_quality(slug TEXT PRIMARY KEY,checked TEXT,modified TEXT,score INTEGER,fingerprint TEXT,details TEXT);
+CREATE TABLE IF NOT EXISTS source_health(url TEXT PRIMARY KEY,checked TEXT,status INTEGER,digest TEXT,review INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS editorial_log(id INTEGER PRIMARY KEY,created TEXT,kind TEXT,detail TEXT);
+CREATE TABLE IF NOT EXISTS article_updates(slug TEXT PRIMARY KEY,due TEXT,reason TEXT);
+CREATE TABLE IF NOT EXISTS article_evidence(slug TEXT PRIMARY KEY,refs TEXT);
+CREATE TABLE IF NOT EXISTS topic_candidates(topic TEXT PRIMARY KEY,seen TEXT,category TEXT,state TEXT);
+
