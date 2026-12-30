@@ -245,7 +245,38 @@ def official_links(index):
     except Exception as e:
         print(f"Official documentation index unavailable: {publisher} ({type(e).__name__})",file=sys.stderr)
         return []
-def choose_evergreen(used, recent=()):
+# Rotate reader problems across publishers, including pages that indexes may
+# bury. The linked page must be retrieved and substantiate the actual draft.
+GUIDES = [
+ ("https://developers.cloudflare.com/cache/concepts/cache-control/", "How browser and edge caches interpret Cache-Control"),
+ ("https://docs.docker.com/build/cache/optimize/", "How to stop small Dockerfile changes invalidating the build cache"),
+ ("https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS", "Why a browser blocks an API call that works from a terminal"),
+ ("https://kubernetes.io/docs/concepts/workloads/pods/pod-lifecycle/", "What a Kubernetes pod phase tells you about a stalled rollout"),
+ ("https://docs.python.org/3/library/asyncio-task.html", "How Python tasks handle cancellation and timeouts"),
+ ("https://www.postgresql.org/docs/current/using-explain.html", "How to read an EXPLAIN plan before changing a query"),
+ ("https://docs.github.com/en/actions/reference/security/secure-use", "Practical security checks for a GitHub Actions workflow"),
+ ("https://go.dev/doc/database/manage-connections", "How a Go service shares database connections"),
+ ("https://developer.mozilla.org/en-US/docs/Web/Accessibility/Guides/Understanding_WCAG/Keyboard", "How to check whether a web form works with a keyboard"),
+ ("https://git-scm.com/docs/git-worktree", "How to check out two Git branches at once with worktrees"),
+ ("https://nodejs.org/api/stream.html", "What happens when a Node.js stream writes faster than its reader"),
+ ("https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html", "How to read a Rust borrowing error and choose a fix"),
+ ("https://developers.cloudflare.com/turnstile/get-started/server-side-validation/", "What happens after a Turnstile widget returns a token"),
+ ("https://www.postgresql.org/docs/current/ddl-constraints.html", "Which data rules belong in a PostgreSQL constraint"),
+ ("https://docs.docker.com/engine/storage/volumes/", "How to keep application data when replacing a Docker container"),
+ ("https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API", "When a scrolling page needs an Intersection Observer"),
+ ("https://learn.microsoft.com/en-us/azure/architecture/patterns/retry", "When should an application retry a failed request?"),
+ ("https://kubernetes.io/docs/concepts/services-networking/service/", "How a Kubernetes Service finds a changing set of pods"),
+ ("https://docs.python.org/3/library/logging.html", "How Python loggers and handlers decide what reaches a log file"),
+ ("https://docs.github.com/en/actions/concepts/security/openid-connect", "How OpenID Connect replaces long-lived deployment credentials")
+]
+def rank_guides(options,recent,attempt):
+    from collections import Counter
+    frequency=Counter(domain(u) for row in recent[:15] for u in row.get("sourceURLs",[]) if u.startswith("https://"))
+    if not options:return []
+    pos=(int(NOW.timestamp()//3600)*7+attempt*3)%len(options)
+    return sorted(options[pos:]+options[:pos],key=lambda row:frequency[domain(row[0])])
+
+def choose_evergreen(used, recent=(), attempt=0):
     # A tutorial about a documented API needs one authoritative reference, not a second news outlet.
     used={x.removesuffix(".html").rstrip("/") for x in used}
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -256,7 +287,12 @@ def choose_evergreen(used, recent=()):
     if options:
         offset=int(NOW.timestamp()//3600)%len(options)
         options=options[offset:]+options[:offset]
-    for url,publisher in options[:20]:
+    featured={u:t for u,t in GUIDES if u.removesuffix(".html").rstrip("/") not in used}
+    preferred=rank_guides([(u,domain(u)) for u in featured],recent,attempt)
+    options=rank_guides(options,recent,attempt)
+    # Interleave open discovery with the curated reader questions.
+    ordered=preferred[:4]+options[:16] if attempt%3 else options[:6]+preferred[:4]+options[6:16]
+    for url,publisher in ordered:
         try:
             raw,final=fetch(url,timeout=10)
             if domain(final)!=domain(url):continue
@@ -268,7 +304,7 @@ def choose_evergreen(used, recent=()):
             evidence=plain(body.group(1) if body else page)
             if len(evidence)<5400 or len(title)<3 or BLOCK.search(title):continue
             if final.removesuffix(".html").rstrip("/") in used:continue
-            return [dict(title=title[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)]
+            return [dict(title=featured.get(url,title)[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)]
         except Exception:continue
     return []
 # A network-independent evidence source: the installed CPython standard library's
@@ -321,12 +357,13 @@ def attempt_ai(state):
         evergreen=not bool(evidence)
         topic=None
         if evergreen:
-            evidence=choose_evergreen(state["usedURLs"])
+            evidence=choose_evergreen(state["usedURLs"],state["recent"],state.get("attemptsRemaining",0))
             if not evidence:
                 evidence,topic=local_documentation(state.get("usedTopics",[]))
         if not evidence:
             summary("::warning::No qualifying evidence from external discovery; using executable case fallback.")
             return False
+        summary("Evidence candidates: "+", ".join(domain(s["url"]) for s in evidence))
         result=retry_api("fill",{"sources":evidence,"evergreen":evergreen,**({"topic":topic} if topic else {})})
         summary("# Evidence-led generation\n"+json.dumps(result,indent=2))
         return result.get("prepared") is True

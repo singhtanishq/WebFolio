@@ -11,7 +11,7 @@ class Discovery(unittest.TestCase):
                 self.assertEqual(ai.call_count,expected)
 
     def test_second_attempt_uses_documentation(self):
-        with patch.object(daily,"choose") as news,patch.object(daily,"choose_evergreen",return_value=[{"title":"test"}]),patch.object(daily,"retry_api",return_value={"prepared":True}),patch.object(daily,"summary"):
+        with patch.object(daily,"choose") as news,patch.object(daily,"choose_evergreen",return_value=[{"title":"test","url":"https://docs.python.org/3/library/logging.html"}]),patch.object(daily,"retry_api",return_value={"prepared":True}),patch.object(daily,"summary"):
             self.assertTrue(daily.attempt_ai(dict(discoveryRemaining=1,usedURLs=[],recent=[])))
             news.assert_not_called()
 

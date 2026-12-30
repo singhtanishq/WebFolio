@@ -322,3 +322,12 @@ test("a repeated lead is removed before counting words and retains other source 
  const r=pruneRepetition([{heading:"One",paragraphs:[a]},{heading:"Two",paragraphs:[b,c]}]);
  assert.deepEqual(r.map(s=>s.paragraphs),[[a],[c]]);
 });
+
+test("uncertified fenced code is excluded before review",async()=>{
+ const {parseGeneratedPart}=await import("./worker.mjs");
+ const text="A sufficiently detailed paragraph about the documented operation provides the reader with enough context.";
+ const AI={run:async()=>({response:"## A documented operation\n"+text+" [S1]\n```js\nexample();\n```"})};
+ const output=await parseGeneratedPart({AI},"","",[{id:"S1"}],true);
+ assert.equal(output[0].paragraphs[0].text,text);
+ assert.equal(output[0].paragraphs.length,1);
+});
