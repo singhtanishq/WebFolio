@@ -1114,9 +1114,13 @@
       }
     });
 
-    $$(".cmdk-btn").forEach((btn) =>
-      btn.addEventListener("click", openCmdk)
-    );
+    const isApple = /Mac|iPhone|iPad|iPod/i.test(navigator.userAgentData?.platform || navigator.platform || "");
+    $(".cmdk-btn").forEach((btn) => {
+      const shortcut = $(".kbd", btn);
+      if (shortcut) shortcut.textContent = isApple ? "⌘K" : "Ctrl K";
+      btn.setAttribute("aria-keyshortcuts", isApple ? "Meta+K" : "Control+K");
+      btn.addEventListener("click", openCmdk);
+    });
 
     renderList("");
   }
