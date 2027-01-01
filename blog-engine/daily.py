@@ -298,6 +298,18 @@ DOC_INDEXES = [
     ("Docker", "https://docs.docker.com/", "docs.docker.com", "/"),
     ("Cloudflare", "https://developers.cloudflare.com/workers/", "developers.cloudflare.com", "/workers/"),
     ("GitHub", "https://docs.github.com/en", "docs.github.com", "/en/"),
+    ("Consumer Financial Protection Bureau", "https://www.consumerfinance.gov/consumer-tools/", "www.consumerfinance.gov", "/consumer-tools/"),
+    ("Federal Trade Commission", "https://consumer.ftc.gov/", "consumer.ftc.gov", "/articles/"),
+    ("Investor.gov", "https://www.investor.gov/introduction-investing", "www.investor.gov", "/introduction-investing/"),
+    ("Apple Support", "https://support.apple.com/", "support.apple.com", "/"),
+    ("NASA", "https://www.nasa.gov/", "www.nasa.gov", "/"),
+    ("US Bureau of Labor Statistics", "https://www.bls.gov/", "www.bls.gov", "/"),
+    ("USA.gov", "https://www.usa.gov/", "www.usa.gov", "/"),
+    ("CISA", "https://www.cisa.gov/secure-our-world", "www.cisa.gov", "/secure-our-world/"),
+    ("US Department of Energy", "https://www.energy.gov/energysaver/energy-saver", "www.energy.gov", "/energysaver/"),
+    ("UNESCO", "https://www.unesco.org/en", "www.unesco.org", "/en/"),
+    ("International Labour Organization", "https://www.ilo.org/", "www.ilo.org", "/"),
+    ("World Bank", "https://www.worldbank.org/en/home", "www.worldbank.org", "/en/"),
 ]
 class Links(HTMLParser):
     def __init__(self):
@@ -398,7 +410,7 @@ def guide_evidence(url, title, page, used, limit=3):
 def choose_evergreen(used, recent=(), attempt=0):
     # A tutorial about a documented API needs one authoritative reference, not a second news outlet.
     used={x.removesuffix(".html").rstrip("/") for x in used}
-    with ThreadPoolExecutor(max_workers=3) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         choices=dict(x for batch in pool.map(official_links,DOC_INDEXES) for x in batch)
     options=[(u,p) for u,p in choices.items() if u.removesuffix(".html").rstrip("/") not in used and not BLOCK.search(u)]
     # Rotate selection between slots, so dormant or inaccessible pages do not dominate.
@@ -410,7 +422,8 @@ def choose_evergreen(used, recent=(), attempt=0):
     preferred=rank_guides([(u,domain(u)) for u in featured],recent,attempt)
     options=rank_guides(options,recent,attempt)
     # Interleave open discovery with the curated reader questions.
-    ordered=preferred[:12]+options[:10]
+    from itertools import zip_longest
+    ordered=[item for pair in zip_longest(preferred[:12],options[:12]) for item in pair if item is not None]
     for url,publisher in ordered:
         try:
             raw,final=fetch(url,timeout=10)
