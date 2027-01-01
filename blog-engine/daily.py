@@ -60,6 +60,25 @@ FEEDS = [
     ("Space.com", "https://www.space.com/feeds/all", False),
     ("Economic Times Science", "https://economictimes.indiatimes.com/science/rssfeeds/39872847.cms", False),
 ]
+FEEDS += [
+    ("BBC India", "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", False),
+    ("BBC Politics", "https://feeds.bbci.co.uk/news/politics/rss.xml", False),
+    ("The Guardian World", "https://www.theguardian.com/world/rss", False),
+    ("The Guardian US", "https://www.theguardian.com/us-news/rss", False),
+    ("The Indian Express Business", "https://indianexpress.com/section/business/feed/", False),
+    ("The Indian Express World", "https://indianexpress.com/section/world/feed/", False),
+    ("The Indian Express Education", "https://indianexpress.com/section/education/feed/", False),
+    ("Federal Reserve", "https://www.federalreserve.gov/feeds/press_all.xml", True),
+    ("US Treasury", "https://home.treasury.gov/news/press-releases/rss", True),
+    ("Apple Newsroom", "https://www.apple.com/newsroom/rss-feed.rss", True),
+    ("MacRumors", "https://www.macrumors.com/macrumors.xml", False),
+    ("9to5Mac", "https://9to5mac.com/feed/", False),
+    ("US Bureau of Labor Statistics", "https://www.bls.gov/feed/bls_latest.rss", True),
+    ("FTC", "https://www.ftc.gov/news-events/news/press-releases/rss", True),
+    ("UN News", "https://news.un.org/feed/subscribe/en/news/all/rss.xml", False),
+    ("World Bank", "https://www.worldbank.org/en/news/all?format=rss", True),
+    ("Ars Technica", "https://arstechnica.com/feed/", False),
+]
 TREND_FEEDS = ["https://trends.google.com/trending/rss?geo=IN","https://trends.google.com/trending/rss?geo=US","https://trends.google.com/trending/rss?geo=GB"]
 STOP = set("a an as at be by for from has how in into is it its of on or our says that the this to was what when where which who why will with you your new latest launches launched launch first unveils announces announced today update updates report reports company india world technology tech research study news year years review roundup round latest highlights recap look looking back update today weekly daily month annual best top biggest major events event story stories".split())
 BLOCK = re.compile(r"\b(election|war|shooting|killed|death|terror|vaccine|diagnosis|treatment|disease|medical|suicide|rape|murder|alleged|lawsuit|earthquake|casualties|court|arrest|bomb|missile|fire|crash)\b", re.I)
@@ -200,6 +219,22 @@ def retrieve(s):
         if len(s["text"])<(500 if s["primary"] else 210):return None
         return s
     except Exception:return None
+def beat(title):
+    t=title.lower()
+    for label,pattern in [
+        ("Cybersecurity",r"breach|ransomware|cyber|hacked|malware"),
+        ("Banking & Finance",r"bank|credit card|loan|mortgage|investment|insurance"),
+        ("Markets & Economy",r"gold|stock|market|inflation|trade|tariff|economy|interest rate"),
+        ("Consumer Tech",r"iphone|android|ios|smartphone|macbook|gadget"),
+        ("Software & Careers",r"developer|python|javascript|interview|career|programming|software"),
+        ("AI & Technology",r"openai|anthropic|gemini|chatgpt|artificial intelligence|\bai\b"),
+        ("Science & Innovation",r"space|nasa|science|research|climate|energy"),
+        ("India News",r"india|delhi|mumbai|parliament"),
+        ("World & Politics",r"policy|president|government|international|world"),
+    ]:
+        if re.search(pattern,t):return label
+    return "Business & Innovation"
+
 def choose(recent=()):
     used={url for item in recent for url in item.get("sourceURLs",[])}
     with ThreadPoolExecutor(max_workers=8) as p:
@@ -211,12 +246,12 @@ def choose(recent=()):
     candidates=[]
     for a in news:
         if (NOW.date()-dt.date.fromisoformat(a["date"])).days>3:continue
-        if not a["primary"] or a["url"] in used or any(match(a,t) for t in recent):continue
+        if (not a["primary"] and SENSITIVE.search(a["title"])) or a["url"] in used or any(match(a,t) for t in recent):continue
         matches=[b for b in news if not b["primary"] and b["url"] not in used and domain(a["url"])!=domain(b["url"]) and match(a,b) and (not a.get("bulletin") or "wyoming" in tokens(b["title"]))]
         if not matches:continue
         fresh=max(0,7-(NOW.date()-dt.date.fromisoformat(a["date"])).days)
         popularity=max([len(tokens(a["title"])&t) for t in trend_tokens] or [0])
-        candidates.append((len(matches)*3+fresh+popularity*2+(8 if a.get("bulletin") else 0),a,matches))
+        frequency=sum(beat(r.get("title",""))==beat(a["title"]) for r in recent[:9]); candidates.append((len(matches)*3+fresh+popularity*2+(8 if a.get("bulletin") else 0)-frequency*7+(4 if a["primary"] else 0),a,matches))
     candidates.sort(key=lambda row:row[0],reverse=True)
     for _,a,matches in candidates[:15]:
         # Get independent corroboration, plus the primary source.
@@ -224,9 +259,9 @@ def choose(recent=()):
         group=[a]+matches[:4]
         with ThreadPoolExecutor(max_workers=5) as p: selected=[s for s in p.map(retrieve,group) if s]
         selected=list({s["url"]:s for s in selected if s["url"] not in used and len(s["text"])>=(500 if s["primary"] else 180 if s.get("rss_only") else 210)}.values())
-        if SENSITIVE.search(a["title"]) and (len({domain(s["url"]) for s in selected})<3 or a["publisher"] not in {"RBI","CISA","Microsoft Security","Cloudflare","Google Cloud","AWS","PIB India","GitHub Blog","OpenAI","Wyoming Enterprise Technology Services"}):continue
+        if SENSITIVE.search(a["title"]) and (len({domain(s["url"]) for s in selected})<3 or not a["primary"]):continue
         if sum(len(s["text"]) for s in selected)<2000:continue
-        if len(selected)>=2 and selected[0]["primary"] and any(not s["primary"] for s in selected) and len({domain(s["url"]) for s in selected})>=2:
+        if len(selected)>=2 and any(not s["primary"] for s in selected) and len({domain(s["url"]) for s in selected})>=2:
             phrase=" ".join(sorted(tokens(a["title"]))[:4]);coverage=discover_gdelt(phrase) if phrase else 0
             print(f"Selected: {a['title']} (GDELT discovery matches: {coverage})",file=sys.stderr)
             return selected
@@ -283,6 +318,17 @@ def official_links(index):
 # Rotate reader problems across publishers, including pages that indexes may
 # bury. The linked page must be retrieved and substantiate the actual draft.
 GUIDES = [
+ ("https://support.apple.com/en-us/102646", "How to back up a Mac with Time Machine"),
+ ("https://www.consumerfinance.gov/consumer-tools/credit-cards/", "How to compare credit card costs and benefits"),
+ ("https://www.investor.gov/introduction-investing/investing-basics/glossary/diversification", "What diversification means and why it matters"),
+ ("https://www.fdic.gov/resources/deposit-insurance/", "How deposit insurance protects eligible bank deposits"),
+ ("https://consumer.ftc.gov/articles/how-recognize-and-avoid-phishing-scams", "How to spot and avoid phishing scams"),
+ ("https://www.cisa.gov/secure-our-world/use-strong-passwords", "Why unique passwords matter and how a password manager helps"),
+ ("https://www.nasa.gov/mission_pages/station/main/index.html", "What the international space station is used for"),
+ ("https://www.usa.gov/passport", "How US passports work"),
+ ("https://support.google.com/accounts/answer/185839", "How two-step verification protects your account"),
+ ("https://www.bls.gov/cpi/questions-and-answers.htm", "What the consumer price index measures"),
+
  ("https://developers.cloudflare.com/cache/concepts/cache-control/", "How browser and edge caches interpret Cache-Control"),
  ("https://docs.docker.com/build/cache/optimize/", "How to stop small Dockerfile changes invalidating the build cache"),
  ("https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS", "Why a browser blocks an API call that works from a terminal"),
@@ -309,7 +355,7 @@ def rank_guides(options,recent,attempt):
     frequency=Counter(domain(u) for row in recent[:15] for u in row.get("sourceURLs",[]) if u.startswith("https://"))
     if not options:return []
     pos=(int(NOW.timestamp()//3600)*7+attempt*3)%len(options)
-    return sorted(options[pos:]+options[:pos],key=lambda row:frequency[domain(row[0])])
+    return sorted(options[pos:]+options[:pos],key=lambda row:frequency[domain(row[0])]+2*sum(bool(r.get("title")) and beat(r.get("title",""))==beat(dict(GUIDES).get(row[0],row[0])) for r in recent[:9]))
 
 def choose_evergreen(used, recent=(), attempt=0):
     # A tutorial about a documented API needs one authoritative reference, not a second news outlet.
@@ -339,7 +385,7 @@ def choose_evergreen(used, recent=(), attempt=0):
             evidence=plain(body.group(1) if body else page)
             if len(evidence)<5400 or len(title)<3 or BLOCK.search(title):continue
             if final.removesuffix(".html").rstrip("/") in used:continue
-            return [dict(title=featured.get(url,title)[:300],url=final,publisher=publisher+" official documentation",date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)]
+            return [dict(title=featured.get(url,title)[:300],url=final,publisher=publisher,date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)]
         except Exception:continue
     return []
 # A network-independent evidence source: the installed CPython standard library's
@@ -389,16 +435,15 @@ def attempt_ai(state):
     """Optional news and fresh-documentation path. A rejection never consumes the case inventory."""
     try:
         discovery=state.get("discoveryRemaining",2)
-        use_news=discovery==2 or (discovery==0 and state.get("extraTrial") and state.get("attemptsRemaining")==1)
+        use_news=True
         evidence=choose(state["recent"]) if use_news else []
         evergreen=not bool(evidence)
         topic=None
         if evergreen:
             evidence=choose_evergreen(state["usedURLs"],state["recent"],state.get("attemptsRemaining",0))
-            if not evidence:
-                evidence,topic=local_documentation(state.get("usedTopics",[]))
+            
         if not evidence:
-            summary("::warning::No qualifying evidence from external discovery; using executable case fallback.")
+            summary("::warning::No qualifying evidence from external discovery; will retry with diverse verified evidence.")
             return False
         summary("Evidence candidates: "+", ".join(domain(s["url"]) for s in evidence))
         result=retry_api("fill",{"sources":evidence,"evergreen":evergreen,**({"topic":topic} if topic else {})})
@@ -507,7 +552,7 @@ def automate():
                 if updated.get("discoveryRemaining")==1:
                     attempt_ai(updated)
     if ready<9:
-        summary("Emergency supply "+json.dumps(retry_api("case",{})))
+        summary("::warning::Inventory low: retrying verified discovery on the next scheduled run.")
     if "usedURLs" in state:
         try:maintain()
         except Exception as e:summary("::warning::Deferred maintenance "+str(e)[:180])
