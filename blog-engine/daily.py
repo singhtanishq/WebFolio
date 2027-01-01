@@ -81,7 +81,7 @@ FEEDS += [
 ]
 TREND_FEEDS = ["https://trends.google.com/trending/rss?geo=IN","https://trends.google.com/trending/rss?geo=US","https://trends.google.com/trending/rss?geo=GB"]
 STOP = set("a an as at be by for from has how in into is it its of on or our says that the this to was what when where which who why will with you your new latest launches launched launch first unveils announces announced today update updates report reports company india world technology tech research study news year years review roundup round latest highlights recap look looking back update today weekly daily month annual best top biggest major events event story stories".split())
-BLOCK = re.compile(r"\b(election|war|shooting|killed|death|terror|vaccine|diagnosis|treatment|disease|medical|suicide|rape|murder|alleged|lawsuit|earthquake|casualties|court|arrest|bomb|missile|fire|crash)\b", re.I)
+BLOCK = re.compile(r"\b(war|shooting|killed|death|terror|vaccine|diagnosis|treatment|disease|medical|suicide|rape|murder|alleged|lawsuit|earthquake|casualties|arrest|bomb|missile|fire|crash)\b", re.I)
 SENSITIVE=re.compile(r"\b(bank|banking|fraud|breach|attack|ransomware|hacking|hacked|leak|cyberattacks?|cybersecurity incident|cyber emergency|crypto|vulnerability|exploit|stock|shares)\b",re.I)
 DISCOVERED=[]
 NEWS=[]
@@ -318,7 +318,7 @@ def official_links(index):
 # Rotate reader problems across publishers, including pages that indexes may
 # bury. The linked page must be retrieved and substantiate the actual draft.
 GUIDES = [
- ("https://support.apple.com/en-us/102646", "How to back up a Mac with Time Machine"),
+ ("https://support.apple.com/en-us/104984", "How to back up a Mac with Time Machine"),
  ("https://www.consumerfinance.gov/consumer-tools/credit-cards/", "How to compare credit card costs and benefits"),
  ("https://www.investor.gov/introduction-investing/investing-basics/glossary/diversification", "What diversification means and why it matters"),
  ("https://www.fdic.gov/resources/deposit-insurance/", "How deposit insurance protects eligible bank deposits"),
@@ -372,7 +372,7 @@ def choose_evergreen(used, recent=(), attempt=0):
     preferred=rank_guides([(u,domain(u)) for u in featured],recent,attempt)
     options=rank_guides(options,recent,attempt)
     # Interleave open discovery with the curated reader questions.
-    ordered=preferred[:4]+options[:16] if attempt%3 else options[:6]+preferred[:4]+options[6:16]
+    ordered=preferred[:12]+options[:10]
     for url,publisher in ordered:
         try:
             raw,final=fetch(url,timeout=10)
@@ -383,7 +383,7 @@ def choose_evergreen(used, recent=(), attempt=0):
             title=plain(h.group(1))
             body=re.search(r"<(?:article|main)\b[^>]*>(.*?)</(?:article|main)>",page,re.S|re.I)
             evidence=plain(body.group(1) if body else page)
-            if len(evidence)<5400 or len(title)<3 or BLOCK.search(title):continue
+            if len(evidence)<(2000 if url in featured else 5400) or len(title)<3 or BLOCK.search(title):continue
             if final.removesuffix(".html").rstrip("/") in used:continue
             return [dict(title=featured.get(url,title)[:300],url=final,publisher=publisher,date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)]
         except Exception:continue

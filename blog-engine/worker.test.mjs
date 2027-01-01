@@ -357,3 +357,26 @@ test("legacy pipe tables become semantic HTML and internal API notes are removed
  assert.deepEqual(parsePipeTable("| Year | Value |\n|---|---|\n| 2024 | 10 |"),[["Year","Value"],["2024","10"]]);
  assert.equal(parsePipeTable("const x = a || b;"),null);
 });
+
+test("bounded reader-first section generation reaches long-form approval and publishes exactly once",async()=>{
+ const db=new DatabaseSync(":memory:");
+ db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}},batch:async ops=>Promise.all(ops.map(op=>op.run()))};
+ let calls=0;
+ const {generate}=await import("./worker.mjs");
+ const env={ARCHIVE,AI:{run:async(_model,{messages})=>{
+  const prompt=messages.at(-1).content;
+  if(prompt.includes("Write eight distinct"))return {response:Array.from({length:8},(_,i)=>"A specific independently supported reader question "+i).join("\n")};
+  if(prompt.includes("Return exactly three lines"))return {response:"Understand how Time Machine protects Mac files\nA clear explanation of backup choices, file restoration and checking recent backups.\nConsumer Tech"};
+  if(prompt.includes("Act as a skeptical fact checker"))return {response:"PASS"};
+  const n=++calls;
+  return {response:"## A distinct reader question "+n+"\n"+Array.from({length:3},(_,j)=>Array.from({length:92},(_,k)=>"distinct"+n+"x"+j+"y"+k).join(" ")+" [S1]").join("\n")};
+ }}};
+ const ret=await generate(env,{evergreen:true,sources:[{title:"Time Machine backup",url:"https://support.apple.com/en-us/104984",publisher:"Apple Support",date:new Date().toISOString().slice(0,10),primary:true,text:"Distinct documentary evidence for fixture testing only. ".repeat(30)}]});
+ assert.equal(ret.prepared,true);assert.ok(ret.words>=1500&&ret.words<=2500);
+ assert.equal((await status(env,false)).ready,1);
+ const publication=await runSlot(env,"2027-01-01T23");
+ assert.equal(publication.published,true);
+ assert.equal((await runSlot(env,"2027-01-01T23")).alreadyPublished,true);
+ assert.equal((await status(env,false)).ready,0);
+});
