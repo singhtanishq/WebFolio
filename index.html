@@ -180,6 +180,14 @@
     @media(max-width:640px){ .home-three,.home-skills,.home-past,.home-academic-side { grid-template-columns:minmax(0,1fr); } .home-three > :last-child:nth-child(odd) { width:100%; } .home-assessment { align-items:flex-start; flex-direction:column; } .home-assessment .btn { flex:none; } .home-profile-facts > div { font-size:13px; } .home-section-action { justify-content:flex-start; } .home-focus { grid-template-columns:minmax(0,1fr); } .home-focus > div { padding:12px; } .home-medal-head { gap:12px; } .home-medal-image { width:64px; } }
     @media(max-width:370px){ .home-actions .btn,.home-section-action .btn,.home-assessment .btn { max-width:100%; white-space:normal; } .home-role-top { gap:12px; } .home-role-top .home-logo { width:46px; height:46px; } }
     @media(prefers-reduced-motion:reduce){ .home-section *, .home-section *::before { transition:none!important; animation:none!important; } }
+    .home-role-top .home-role-details { display:grid; gap:8px; flex:1; }
+    .home-role-details h3,.home-role-details .home-meta { margin:0; }
+    .home-role-period,.home-role-location { display:flex; align-items:center; flex-wrap:wrap; gap:6px 9px; }
+    .home-role-badge { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border-radius:999px; color:var(--green); background:rgba(52,211,153,.09); border:1px solid rgba(52,211,153,.18); font-size:.9em; white-space:nowrap; }
+    .home-role-badge .home-status { margin:0; flex-shrink:0; }
+    .home-role-location { font-size:12px; }
+    .home-role-location > span { display:inline-flex; align-items:center; gap:5px; }
+    .home-role-location svg { flex-shrink:0; }
   </style>
 </head>
 
@@ -465,7 +473,7 @@
 <div class="section-head" data-reveal><p class="eyebrow">Professional journey</p><h2 class="section-title">Engineering across <span class="grad-text">products and platforms</span></h2><p class="section-sub">A snapshot of my full-time work, from building software to supporting growth and cloud security.</p></div>
         <div class="home-career">
           <article class="home-current glass" data-reveal data-spot>
-            <div class="home-role-top"><img class="home-logo" src="assets/images/elantis.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><p class="home-meta"><span class="home-status"></span> Current role · Oct 2026 – Present</p><h3>Growth Engineer at Elantis</h3><p class="home-meta">Full-time · San Jose, USA · Remote</p></div></div>
+            <div class="home-role-top"><img class="home-logo" src="assets/images/elantis.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div class="home-role-details"><p class="home-meta home-role-period"><span class="home-role-badge"><span class="home-status" aria-hidden="true"></span>Current role</span><span>Oct 2026 – Present</span></p><h3>Growth Engineer at Elantis</h3><p class="home-meta home-role-location"><span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="14" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg>Full-time</span><span aria-hidden="true">·</span><span><svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>San Jose, USA</span><span aria-hidden="true">·</span><span>Remote</span></p></div></div>
             <p>Building performant web applications while connecting engineering, digital growth and security.</p>
             <dl class="home-focus">
               <div><dt>Web development</dt><dd>React, Next.js, responsive UI/UX and deployments.</dd></div>
