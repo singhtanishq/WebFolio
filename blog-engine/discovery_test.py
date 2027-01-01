@@ -42,6 +42,12 @@ class Discovery(unittest.TestCase):
             daily.automate()
             ai.assert_called_once()
 
+    def test_critical_inventory_prioritizes_evergreen(self):
+        state=dict(ready=2,target=60,evergreenReady=2,evergreenCovered=2,coverReady=2,discoveryRemaining=2,discoveryLimit=62,attemptsAvailable=1)
+        with patch.object(daily,"retry_api",return_value=state),patch.object(daily,"attempt_ai",return_value=True) as ai,patch.object(daily,"summary"):
+            daily.automate()
+            ai.assert_called_once_with(state,prefer_news=False)
+
     def test_document_rotation(self):
         options=[("https://docs.python.org/3/tutorial/","python"),("https://git-scm.com/docs/git-log","git")]
         recent=[{"sourceURLs":["https://docs.python.org/3/library/venv.html"]}]

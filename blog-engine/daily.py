@@ -626,14 +626,20 @@ def automate():
     # favor lasting inventory on alternate hours, preserving a broad news lane.
     fresh=state.get("discoveryRemaining",0)
     available=state.get("attemptsAvailable",state.get("attemptsRemaining",0))
+    summary(f"Generation budget: {available} available in current UTC window; "
+            f"{state.get('attemptsRemaining', available)} remaining today; discovery lane {fresh}")
     if ready<state.get("discoveryLimit",target) and available>0 and (fresh or durable<target):
-        prefer_news=durable>=9 or NOW.hour%2==0
+        # A sub-day reserve is an emergency: prioritize durable reader guides.
+        # Resume the alternating news lane once one day is secured.
+        prefer_news=durable>=9 or (covered>=3 and NOW.hour%2==0)
         if not attempt_ai(state,prefer_news=prefer_news):
             summary("::warning::No draft approved. Inspect evidence and rejection reasons.")
             if fresh==2 and durable<target and available>=2:
                 updated=retry_api("status",{})
                 if updated.get("discoveryRemaining")==1 and updated.get("attemptsAvailable",updated.get("attemptsRemaining",0))>0:
                     attempt_ai(updated,prefer_news=False)
+    elif available<=0 and durable<target:
+        summary("::warning::Generation explicitly deferred: UTC attempt allowance exhausted; no additional AI calls made.")
     if covered<9:
         summary("::warning::Covered evergreen inventory low: scheduled discovery and covers will retry.")
     # Monitoring must not compete with filling the reserve for scarce AI

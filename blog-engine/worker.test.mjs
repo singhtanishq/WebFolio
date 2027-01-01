@@ -452,3 +452,27 @@ test("model failover never retries authorization, quota or billing errors",async
  assert.equal(missingModel(new Error("429 rate limit")),false);
  assert.equal(missingModel(new Error("model unavailable")),false);
 });
+
+test("truncated structured drafts retain only finished, explicitly cited sections",async()=>{
+ const {structuredDraftSections}=await import("./worker.mjs");
+ const text="A meaningful source-backed paragraph with enough reader-relevant detail to be retained for independent review.";
+ const good={text,sources:["S1"]},bad={text:text+" Other claim.",sources:["S99"]};
+ const first={heading:"Useful detail",paragraphs:[good,bad]};
+ const partial='{"sections":['+JSON.stringify(first)+',{"heading":"Unfinished","paragraphs":[{"text":"cut';
+ assert.deepEqual(structuredDraftSections(partial,["S1"]),[{heading:"Useful detail",paragraphs:[good]}]);
+ const one='{"heading":"Useful detail","paragraphs":['+JSON.stringify(good)+',{"text":"unfinished';
+ assert.deepEqual(structuredDraftSections(one,["S1"],true),[{heading:"Useful detail",paragraphs:[good]}]);
+ assert.deepEqual(structuredDraftSections('{"sections":[{"heading":"Missing","paragraphs":[{"text":"cut',["S1"]),[]);
+});
+
+test("quota failure stops the entire generation attempt and never approves a draft",async()=>{
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}},batch:async ops=>Promise.all(ops.map(op=>op.run()))};
+ const {generate}=await import("./worker.mjs");
+ let calls=0;
+ const env={ARCHIVE,AI:{run:async()=>{if(++calls===1)return {response:"A specific evidence-backed reader question"};throw Error("Workers AI quota exhausted");}}};
+ await assert.rejects(generate(env,{evergreen:true,sources:[{title:"Time Machine backup",url:"https://support.apple.com/en-us/104984",publisher:"Apple Support",date:new Date().toISOString().slice(0,10),primary:true,text:"Distinct documentary evidence for fixture testing only. ".repeat(30)}]}),/quota exhausted/);
+ assert.equal(calls,2);
+ assert.equal(db.prepare("SELECT count(*) n FROM attempts").get().n,1);
+ assert.equal(db.prepare("SELECT count(*) n FROM articles").get().n,0);
+});
