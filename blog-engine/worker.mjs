@@ -467,6 +467,15 @@ const WRITER="@cf/openai/gpt-oss-20b";
 function proseOnly(value){
  return value.replace(/\*\*([^*\n]+)\*\*/g,"$1").replace(/\x60([^\x60\n]+)\x60/g,"$1").trim();
 }
+// Reject precise obligations and figures that do not occur in the paragraph's
+// own evidence before spending a review round. This is only an early filter;
+// the independent reviewer still checks meaning, units and jurisdiction.
+export function unsupportedQuantities(p,sources){
+ const evidence=sources.filter(s=>p.sources.includes(s.id)).map(s=>s.text).join(" ").replace(/(?<=\d),(?=\d)/g,"");
+ const text=p.text.replace(/(?<=\d),(?=\d)/g,"");
+ const quantities=[...text.matchAll(/(?:[$₹€£]\s*(\d+(?:\.\d+)?)|\b(\d+(?:\.\d+)?)\s*(?:%|percent\b|percentage points?\b|[- ]?days?\b|[- ]?weeks?\b|[- ]?months?\b|[- ]?years?\b|million\b|billion\b|crore\b|lakh\b))/gi)];
+ return quantities.some(m=>{const n=m[1]||m[2];return !new RegExp("(?<![0-9.])"+n.replace(".","\\.")+"(?![0-9.])").test(evidence)});
+}
 function cleanStructuredParagraph(p,ids){
  if(typeof p?.text!=="string"||!Array.isArray(p.sources)||!p.sources.length||p.sources.some(id=>!ids.includes(id)))return null;
  const references=[...new Set(p.sources)],marks=[...p.text.matchAll(/\[\s*S\d+(?:\s*,\s*S\d+)*\s*\]/gi)];
@@ -645,7 +654,7 @@ async function generate(env,input){
     return paragraphs.length?[{heading:proseOnly(s.heading).slice(0,140),paragraphs}]:[];
    });
    const overlap=sourceOverlapCheck(sources);
-   sections=pruneRepetition(sections.map(s=>({...s,paragraphs:s.paragraphs.filter(p=>!overlap(p.text))}))).filter(s=>s.paragraphs.length);
+   sections=pruneRepetition(sections.map(s=>({...s,paragraphs:s.paragraphs.filter(p=>!overlap(p.text)&&!unsupportedQuantities(p,sources))}))).filter(s=>s.paragraphs.length);
   }
  }catch(e){console.warn("Long-form writer deferred: "+String(e.message).slice(0,100));}
  const written=()=>sections.flatMap(s=>s.paragraphs).reduce((n,p)=>n+countWords(p.text),0);
@@ -655,7 +664,7 @@ async function generate(env,input){
   const prompt=instruction.replace("Each paragraph must end in its supporting IDs, from the allowed list.","Use source IDs only in the sources array, never in the text field.")+"Topic: "+topic+". Focus: "+focus+" Return a JSON object with keys heading and paragraphs. Each paragraphs item has text and sources (an array of exact source IDs). Write one specific heading and THREE original paragraphs of 95–125 words each. Do not write a title, bullets, recap or source names outside the assigned citations. Aim for 300–360 words of useful original content in this section. Do not repeat these previously covered ideas: "+JSON.stringify(sections.map(s=>[s.heading,...s.paragraphs.map(p=>p.text.slice(0,85))]))+". Evidence: "+brief;
   try{
    const part=await parseGeneratedPart(env,prompt,i%2?SMALL:WRITER,sources,evergreen,1400);
-   sections=pruneRepetition([...sections,...part.map(s=>({...s,paragraphs:s.paragraphs.filter(p=>!overlaps(p.text)&&!productionResidue.test(p.text))}))]).filter(s=>s.paragraphs.length);
+   sections=pruneRepetition([...sections,...part.map(s=>({...s,paragraphs:s.paragraphs.filter(p=>!overlaps(p.text)&&!productionResidue.test(p.text)&&!unsupportedQuantities(p,sources))}))]).filter(s=>s.paragraphs.length);
   }catch(e){console.warn("Editorial section retry "+i+": "+String(e.message).slice(0,100));}
  }
  const writingEvidence=brief;
@@ -665,7 +674,7 @@ async function generate(env,input){
  const goodDescription=lines[1]?.length>=60&&lines[1].length<=240?lines[1]:null;
  function normalize(){
  const seen=new Set();sections=pruneRepetition(sections).map(s=>({...s,paragraphs:s.paragraphs.flatMap(p=>{
- const text=p.text.trim();if(text.length<80||overlaps(text)||seen.has(text.toLowerCase()))return [];seen.add(text.toLowerCase());
+ const text=p.text.trim();if(text.length<80||overlaps(text)||unsupportedQuantities(p,sources)||seen.has(text.toLowerCase()))return [];seen.add(text.toLowerCase());
  if(countWords(text)<=145&&text.length<=1800)return [{...p,text}];
  const chunks=[];let current="";for(const sentence of text.split(/(?<=[.!?])\s+/)){if(current&&current.length>=80&&countWords(current+" "+sentence)>125){chunks.push(current);current="";}current+=(current?" ":"")+sentence;}if(current)chunks.push(current);
  return chunks.filter(x=>x.length>=80&&x.length<=3500).map(text=>({...p,text}));
@@ -724,7 +733,7 @@ async function generate(env,input){
    corrected=cleanStructuredParagraph(JSON.parse(correction.replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/g,"")),paragraph.sources);
   }catch{}
  }
- if(corrected&&!overlaps(corrected.text))Object.assign(paragraph,corrected);
+ if(corrected&&!overlaps(corrected.text)&&!unsupportedQuantities(corrected,sources))Object.assign(paragraph,corrected);
  else {
   // Removal is safer than inventing a repair. The minimum length and
   // independent full-article review still apply to the remaining prose.

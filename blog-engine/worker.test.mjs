@@ -388,3 +388,10 @@ test("structured model citations never leak into article prose and unknown IDs c
  assert.equal(cleanStructuredParagraph({text:text+" [S2]",sources:["S1"]},["S1","S2"]),null);
  assert.equal(cleanStructuredParagraph({text:text+" [S99]",sources:["S99"]},["S1"]),null);
 });
+
+test("unsupported precise obligations cannot survive a cited paragraph",async()=>{
+ const {unsupportedQuantities}=await import("./worker.mjs");
+ const sources=[{id:"S1",text:"Issuers provide 30 days' notice."},{id:"S2",text:"A different rule uses 45 days."}];
+ assert.equal(unsupportedQuantities({text:"The issuer must give 45 days' notice.",sources:["S1"]},sources),true);
+ assert.equal(unsupportedQuantities({text:"The issuer must give 30 days' notice.",sources:["S1"]},sources),false);
+});
