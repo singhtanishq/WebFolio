@@ -37,9 +37,13 @@ jobs:
           curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 4 https://app.tanishqsingh.in/apps.json -o /tmp/app-hub-catalogue.json
           cmp app/apps.json /tmp/app-hub-catalogue.json
           python3 - <<'PY'
-          import json, urllib.request
+          import json, subprocess
           for app in json.load(open('app/apps.json')):
               url = 'https://app.tanishqsingh.in/' + app['slug'] + '/'
-              with urllib.request.urlopen(url, timeout=20) as response:
-                  assert response.status == 200 and 'text/html' in response.headers.get('Content-Type', ''), url
+              result = subprocess.run(['curl', '--fail', '--silent', '--show-error', '--retry', '5',
+                  '--retry-all-errors', '--retry-delay', '4', '--max-time', '20',
+                  '--output', '/tmp/app-hub-nested.html', '--write-out', '%{http_code} %{content_type}', url],
+                  check=True, capture_output=True, text=True)
+              assert result.stdout.startswith('200 text/html'), (url, result.stdout)
+              print(url, result.stdout)
           PY
