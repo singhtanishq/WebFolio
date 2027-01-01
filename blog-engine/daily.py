@@ -408,7 +408,7 @@ def guide_evidence(url, title, page, used, limit=3):
     return list({r["url"]:r for r in results}.values())[:limit]
 
 def choose_evergreen(used, recent=(), attempt=0):
-    # A tutorial about a documented API needs one authoritative reference, not a second news outlet.
+    # Discover new reader questions, not a finite prewritten article catalog.
     used={x.removesuffix(".html").rstrip("/") for x in used}
     with ThreadPoolExecutor(max_workers=6) as pool:
         choices=dict(x for batch in pool.map(official_links,DOC_INDEXES) for x in batch)
@@ -424,6 +424,12 @@ def choose_evergreen(used, recent=(), attempt=0):
     # Interleave open discovery with the curated reader questions.
     from itertools import zip_longest
     ordered=[item for pair in zip_longest(preferred[:12],options[:12]) for item in pair if item is not None]
+    # A long-lived publication eventually sees the same authoritative pages
+    # again. If fresh discovery is exhausted, select a genuinely different,
+    # substantial question from a source's own section rather than recycle a
+    # previous article. D1 still rejects duplicate topic keys for all time.
+    revisitable=rank_guides([(u,p) for u,p in choices.items() if u.removesuffix(".html").rstrip("/") in used and not BLOCK.search(u)],recent,attempt)
+    ordered+=revisitable[:8]
     for url,publisher in ordered:
         try:
             raw,final=fetch(url,timeout=10)
@@ -435,12 +441,26 @@ def choose_evergreen(used, recent=(), attempt=0):
             body=re.search(r"<(?:article|main)\b[^>]*>(.*?)</(?:article|main)>",page,re.S|re.I)
             evidence=plain(body.group(1) if body else page)
             if len(evidence)<(2000 if url in featured else 5400) or len(title)<3 or BLOCK.search(title):continue
-            if final.removesuffix(".html").rstrip("/") in used:continue
+            reused=final.removesuffix(".html").rstrip("/") in used
             topic=featured.get(url,title)
-            lead=dict(title=topic[:300],url=final,publisher=publisher,date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)
+            if reused:
+                fragment=body.group(1) if body else page
+                chunks=list(re.finditer(r"<h[23]\b[^>]*>(.*?)</h[23]>",fragment,re.S|re.I))
+                questions=[]
+                for i,h in enumerate(chunks):
+                    heading=plain(h.group(1))
+                    section=plain(fragment[h.end():chunks[i+1].start() if i+1<len(chunks) else len(fragment)])
+                    if not 15<=len(heading)<=100 or len(section)<3500 or BLOCK.search(heading) or re.search(r"API documentation|related|overview|introduction|references|examples|navigation",heading,re.I):continue
+                    candidate=(heading+" — "+title)[:180]
+                    if any(match({"title":candidate},r) for r in recent):continue
+                    questions.append((candidate,section))
+                if not questions:continue
+                topic,section=questions[(int(NOW.timestamp()//3600)+attempt)%len(questions)]
+                evidence=section+" "+evidence
+            lead=dict(title=title[:300],readerTopic=topic[:180],url=final,publisher=publisher,date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)
             corroborating=guide_evidence(final,topic,body.group(1) if body else page,used)
             if len(evidence)<5400 and not corroborating:continue
-            return [lead]+corroborating
+            return [lead]+[x for x in corroborating if x["url"]!=lead["url"]]
         except Exception:continue
     return []
 # A network-independent evidence source: the installed CPython standard library's
@@ -500,8 +520,9 @@ def attempt_ai(state,prefer_news=True):
         if not evidence:
             summary("::warning::No qualifying evidence from external discovery; will retry with diverse verified evidence.")
             return False
+        topic=evidence[0].pop("readerTopic",None) or topic
         summary("Evidence candidates: "+", ".join(domain(s["url"]) for s in evidence))
-        result=retry_api("fill",{"sources":evidence,"evergreen":evergreen,**({"topic":topic} if topic else {})})
+        result=api("fill",{"sources":evidence,"evergreen":evergreen,**({"topic":topic} if topic else {})})
         summary("# Evidence-led generation\n"+json.dumps(result,indent=2))
         return result.get("prepared") is True
     except Exception as e:
@@ -520,12 +541,13 @@ def inspect_source(url):
     except urllib.error.HTTPError as e:return dict(url=url,status=e.code,digest="")
     except Exception:return dict(url=url,status=0,digest="")
 
-def maintain():
+def maintain(allow_revision=True):
     work=retry_api("maintenance",{})
     with ThreadPoolExecutor(max_workers=4) as workers:
         links=list(workers.map(inspect_source,work["urls"]))
     report=retry_api("monitor",dict(links=links,due=work["due"],candidates=DISCOVERED[:10]))
     summary("Source monitoring "+json.dumps(report)[:1500])
+    if not allow_revision:return
     changed={r["url"] for r in report["review"] if r["status"]==200}
     for a in work["due"]:
         urls=json.loads(a["source_urls"])
@@ -597,28 +619,36 @@ def automate():
     summary("Recovery "+json.dumps(retry_api("recover",{})))
     state=retry_api("status",{})
     ready,target=state["ready"],state["target"]
-    summary(f"Eligible inventory {ready} / {target}")
+    durable=state.get("evergreenReady",ready)
+    covered=state.get("evergreenCovered",state.get("coverReady",ready))
+    summary(f"Eligible inventory {ready} / {target}; evergreen {durable}; covered evergreen {covered}")
+    # A fresh-news lane remains open even at target. Below the safety floor,
+    # favor lasting inventory on alternate hours, preserving a broad news lane.
     fresh=state.get("discoveryRemaining",0)
-    if ready<state.get("discoveryLimit",target) and state.get("attemptsRemaining",0)>0 and (fresh or ready<target):
-        if not attempt_ai(state):
+    available=state.get("attemptsAvailable",state.get("attemptsRemaining",0))
+    if ready<state.get("discoveryLimit",target) and available>0 and (fresh or durable<target):
+        prefer_news=durable>=9 or NOW.hour%2==0
+        if not attempt_ai(state,prefer_news=prefer_news):
             summary("::warning::No draft approved. Inspect evidence and rejection reasons.")
-            if fresh==2 and ready<target and state["attemptsRemaining"]>=2:
+            if fresh==2 and durable<target and available>=2:
                 updated=retry_api("status",{})
-                if updated.get("discoveryRemaining")==1:
+                if updated.get("discoveryRemaining")==1 and updated.get("attemptsAvailable",updated.get("attemptsRemaining",0))>0:
                     attempt_ai(updated,prefer_news=False)
-    if ready<9:
-        summary("::warning::Inventory low: retrying verified discovery on the next scheduled run.")
+    if covered<9:
+        summary("::warning::Covered evergreen inventory low: scheduled discovery and covers will retry.")
+    # Monitoring must not compete with filling the reserve for scarce AI
+    # attempts. Read-only monitoring still runs while the reserve is low.
     if "usedURLs" in state:
-        try:maintain()
+        try:maintain(allow_revision=covered>=9 and available>1)
         except Exception as e:summary("::warning::Deferred maintenance "+str(e)[:180])
     final=retry_api("status",{})
-    summary("After review: "+str(final["ready"])+" eligible")
+    summary("After review: "+str(final["ready"])+" eligible; "+str(final.get("coverReady",0))+" covered")
     try:
         report=retry_api("production",{})
         summary(production_summary(report,(NOW+dt.timedelta(minutes=330)).date()))
         verify_releases(report["recent"])
     except Exception as e:summary("::warning::Production verification unavailable "+str(e)[:160])
     if final["ready"]<3:raise RuntimeError("Critical inventory")
-    if final["ready"]<9:summary("::warning::Less than three days of eligible inventory")
+    if final.get("evergreenCovered",final["ready"])<9:summary("::warning::Less than three days of covered evergreen inventory")
 
 if __name__=="__main__":automate()

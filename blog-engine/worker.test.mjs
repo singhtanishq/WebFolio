@@ -75,6 +75,10 @@ test("AI-readable documents and sitemap reflect the live published index",async(
 import {DatabaseSync} from "node:sqlite";
 import {readFileSync} from "node:fs";
 import {runSlot,pack,unpack,parsePart,status,archiveOld,recover} from "./worker.mjs";
+function fixtureReview(db,slug){
+ db.prepare("INSERT OR REPLACE INTO article_quality VALUES(?,?,?,?,?,?)").run(slug,new Date().toISOString(),null,100,"[]","[]");
+ db.prepare("INSERT OR REPLACE INTO article_evidence VALUES(?,?)").run(slug,"{}");
+}
 test("rolling inventory rejects short posts, preserves 1500–2500-word bounds, and publishes each slot once",async()=>{
  const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
  const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
@@ -88,6 +92,7 @@ test("rolling inventory rejects short posts, preserves 1500–2500-word bounds, 
  assert.throws(()=>parsePart("## Heading\nNo citations",["S1"]));
  const now=new Date().toISOString();
  for(let i=0;i<22;i++)db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?)").run("article-"+i,"Title "+i,a.description,a.category,"evergreen",now,i===0?100:a.words,JSON.stringify([source.url]),"topic-"+i,await pack({...a,slug:"article-"+i,title:"Title "+i}));
+ for(let i=0;i<22;i++)fixtureReview(db,"article-"+i);
  assert.equal((await status(env)).ready,21);
  const first=await runSlot(env,"2026-12-28T07");assert.equal(first.words,1620);
  assert.equal((await runSlot(env,"2026-12-28T07")).alreadyPublished,true);
@@ -207,6 +212,7 @@ test("cover queue is limited, authenticated storage is idempotent, missing cover
  const insert=db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,body) VALUES(?,?,?,?,?,?,?,?,?)");
  insert.run("older-uncovered","Older Uncovered","Context","AI & Technology","evergreen","2026-12-26",1600,"[]","{}");
  insert.run("private-draft","Private draft","Context","AI & Technology","evergreen","2026-12-27",1600,"[]","{}");
+ fixtureReview(db,"older-uncovered");fixtureReview(db,"private-draft");
  assert.equal((await generateCover(env)).slug,"older-uncovered");
  assert.equal((await generateCover(env)).slug,"private-draft");
  assert.equal((await saveCover(env,{slug:"private-draft",webp:image})).stored,true);
@@ -225,7 +231,7 @@ test("full safety queue leaves bounded discovery capacity and rotates covered to
  const insert=db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,topic,body) VALUES(?,?,?,?,?,?,?,?,?,?)");
  for(let i=0;i<60;i++){
    insert.run("test-"+i,"Test "+i,"demo",i===5?"Global Developments":"AI & Technology","evergreen","2026-12-01",1620,"[]","case:"+i,"{}");
-   db.prepare("INSERT INTO blog_covers(slug,bytes,created) VALUES(?,?,?)").run("test-"+i,12000,"2026-12-01");
+   db.prepare("INSERT INTO blog_covers(slug,bytes,created) VALUES(?,?,?)").run("test-"+i,12000,"2026-12-01");fixtureReview(db,"test-"+i);
  }
  const evidence={evergreen:true,sources:[{title:"Python environments",publisher:"Python",date:"2026-12-28",primary:true,url:"https://docs.python.org/3/library/venv.html",text:"official documentation ".repeat(50)}]};
  for(const n of [2,1]){
@@ -362,18 +368,19 @@ test("bounded reader-first section generation reaches long-form approval and pub
  const db=new DatabaseSync(":memory:");
  db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
  const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}},batch:async ops=>Promise.all(ops.map(op=>op.run()))};
- let calls=0;
+ let calls=0,reviews=0;
  const {generate}=await import("./worker.mjs");
  const env={ARCHIVE,AI:{run:async(_model,{messages})=>{
   const prompt=messages.at(-1).content;
   if(prompt.includes("Write eight distinct"))return {response:Array.from({length:8},(_,i)=>"A specific independently supported reader question "+i).join("\n")};
   if(prompt.includes("Return exactly three lines"))return {response:"Understand how Time Machine protects Mac files\nA clear explanation of backup choices, file restoration and checking recent backups.\nConsumer Tech"};
-  if(prompt.includes("Act as a skeptical fact checker"))return {response:"PASS"};
+  if(prompt.includes("Act as a skeptical fact checker"))return {response:++reviews===1?"FAIL P1,P4\nFixture: unsupported paragraphs":"PASS"};
+  if(prompt.includes("Correct every identified paragraph"))return {response:"[]"};
   const n=++calls;
   return {response:"## A distinct reader question "+n+"\n"+Array.from({length:3},(_,j)=>Array.from({length:92},(_,k)=>"distinct"+n+"x"+j+"y"+k).join(" ")+" [S1]").join("\n")};
  }}};
  const ret=await generate(env,{evergreen:true,sources:[{title:"Time Machine backup",url:"https://support.apple.com/en-us/104984",publisher:"Apple Support",date:new Date().toISOString().slice(0,10),primary:true,text:"Distinct documentary evidence for fixture testing only. ".repeat(30)}]});
- assert.equal(ret.prepared,true);assert.ok(ret.words>=1500&&ret.words<=2500);
+ assert.equal(ret.prepared,true);assert.ok(ret.words>=1500&&ret.words<=2500);assert.equal(reviews,2);
  assert.equal((await status(env,false)).ready,1);
  const publication=await runSlot(env,"2027-01-01T23");
  assert.equal(publication.published,true);
@@ -394,4 +401,54 @@ test("unsupported precise obligations cannot survive a cited paragraph",async()=
  const sources=[{id:"S1",text:"Issuers provide 30 days' notice."},{id:"S2",text:"A different rule uses 45 days."}];
  assert.equal(unsupportedQuantities({text:"The issuer must give 45 days' notice.",sources:["S1"]},sources),true);
  assert.equal(unsupportedQuantities({text:"The issuer must give 30 days' notice.",sources:["S1"]},sources),false);
+});
+
+test("the daily 12-attempt limit is paced over three windows",async()=>{
+ const {pacedAllowance}=await import("./worker.mjs");
+ for(const [hour,limit] of [[0,4],[7,4],[8,8],[15,8],[16,12],[23,12]])assert.equal(pacedAllowance(new Date(Date.UTC(2027,0,1,hour))),limit);
+});
+test("unreviewed drafts, expired news and uncovered reserves cannot be published",async()=>{
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
+ const env={ARCHIVE,COVERS:{}},ins=db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,words,source_urls,body) VALUES(?,?,?,?,?,?,?,?,?)");
+ for(const [slug,kind,created] of [["unreviewed","evergreen",new Date().toISOString()],["uncovered","evergreen",new Date().toISOString()],["expired","news",new Date(Date.now()-48*3600000).toISOString()],["safe","evergreen",new Date().toISOString()]]){
+  ins.run(slug,slug,"context","Everyday Guides",kind,created,1600,"[]","{}");
+  if(slug!=="unreviewed")fixtureReview(db,slug);
+  if(slug!=="uncovered")db.prepare("INSERT INTO blog_covers(slug,bytes,created) VALUES(?,?,?)").run(slug,1000,created);
+ }
+ let state=await status(env,false);assert.equal(state.ready,2);assert.equal(state.evergreenReady,2);assert.equal(state.coverReady,1);
+ const pub=await runSlot(env,"2027-01-01T23");assert.match(pub.url,/safe\/$/);
+ assert.equal((await runSlot(env,"2027-01-02T07")).published,false);
+ assert.equal((await runSlot(env,"2027-01-01T23")).alreadyPublished,true);
+});
+test("verified R2 article archive retains published route and refuses corrupt archival reads",async()=>{
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
+ const obj=new Map(),COVERS={get:async k=>obj.has(k)?{text:async()=>obj.get(k)}:null,put:async(k,b)=>obj.set(k,b)};
+ const record={slug:"old",title:"A useful older article",description:"A descriptive article summary",category:"Everyday Guides",sources:[],sections:[],intro_sources:[]};
+ const packed=await pack(record);
+ db.prepare("INSERT INTO articles(slug,title,description,category,kind,created,published,words,source_urls,body) VALUES(?,?,?,?,?,?,?,?,?,?)").run("old",record.title,record.description,record.category,"evergreen","2020-01-01","2020-01-01",1600,"[]",packed);
+ const bad={ARCHIVE,COVERS:{get:async()=>({text:async()=>"corrupt"}),put:async()=>{}}};
+ await assert.rejects(archiveOld(bad),/verification failed/);
+ assert.equal(db.prepare("SELECT body FROM articles WHERE slug='old'").get().body,packed);
+ assert.equal((await archiveOld({ARCHIVE,COVERS})).storage,"R2");
+ assert.match(db.prepare("SELECT body FROM articles WHERE slug='old'").get().body,/^r2:article-archive\//);
+ assert.equal((await worker.fetch(new Request("https://tanishqsingh.in/blogs/articles/old/"),{ARCHIVE,COVERS})).status,200);
+});
+test("structured tables are semantic, cited and bounded; API content fails reader policy",async()=>{
+ const {cleanStructuredParagraph,readerPolicy,evidenceBrief}=await import("./worker.mjs");
+ const text="This comparison explains the differences between two options with an accessible source-backed interpretation.";
+ const para=cleanStructuredParagraph({text,sources:["S1"],table:[["Option","Meaning"],["One","First choice"]]},["S1"]);
+ assert.ok(para.table);assert.match(tableHtml(para.table),/<table/);
+ assert.equal(cleanStructuredParagraph({text,sources:["S1"],table:[["One","Two"],["Only one"]]},["S1"]),null);
+ assert.throws(()=>readerPolicy({title:"API documentation for a reader",description:"Summary",sources:[],sections:[]}),/Reader policy/);
+ const brief=JSON.parse(evidenceBrief([{id:"S1",text:"A relevant statement about backups. A useful context paragraph.",url:"https://support.apple.com/"}],"backups"));
+ assert.match(brief[0].text,/backups/);
+});
+test("model failover never retries authorization, quota or billing errors",async()=>{
+ const {missingModel}=await import("./worker.mjs");
+ assert.equal(missingModel(new Error("Model not found")),true);
+ assert.equal(missingModel(new Error("Model not found due to quota exceeded")),false);
+ assert.equal(missingModel(new Error("429 rate limit")),false);
+ assert.equal(missingModel(new Error("model unavailable")),false);
 });

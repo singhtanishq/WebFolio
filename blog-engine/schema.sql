@@ -24,3 +24,10 @@ CREATE TABLE IF NOT EXISTS article_updates(slug TEXT PRIMARY KEY,due TEXT,reason
 CREATE TABLE IF NOT EXISTS article_evidence(slug TEXT PRIMARY KEY,refs TEXT);
 CREATE TABLE IF NOT EXISTS topic_candidates(topic TEXT PRIMARY KEY,seen TEXT,category TEXT,state TEXT);
 
+
+
+-- Bound long-lived metadata queries to the relevant time windows.
+CREATE INDEX IF NOT EXISTS articles_created_idx ON articles(created);
+CREATE INDEX IF NOT EXISTS article_quality_checked_idx ON article_quality(checked);
+CREATE INDEX IF NOT EXISTS article_updates_due_idx ON article_updates(due);
+CREATE INDEX IF NOT EXISTS rejected_drafts_rejected_idx ON rejected_drafts(rejected_at);

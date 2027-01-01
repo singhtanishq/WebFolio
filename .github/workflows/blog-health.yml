@@ -1,0 +1,34 @@
+name: Blog health maintenance record
+on:
+  schedule:
+    - cron: '35 4 1,15 * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: webfolio-blog-health-record
+  cancel-in-progress: false
+jobs:
+  snapshot:
+    if: github.repository == 'singhtanishq/WebFolio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Record public production health
+        run: |
+          curl --fail --silent --show-error --max-time 30 --retry 2 https://tanishqsingh.in/blogs/health > /tmp/blog-health.json
+          python3 - <<'PY'
+          import datetime, json, pathlib
+          data=json.loads(pathlib.Path('/tmp/blog-health.json').read_text())
+          if data.get('service')!='webfolio-insights' or not data.get('ok'):
+              raise ValueError('Invalid public health response')
+          keys=('latestPublished','lastSlot','currentSlot','scheduleCurrent','published','ready','evergreenReady','evergreenCovered','coverReady','publishedMissingCovers','inventoryState','attemptsRemaining')
+          snapshot={'checkedAt':datetime.datetime.now(datetime.timezone.utc).isoformat(), **{k:data.get(k) for k in keys}}
+          pathlib.Path('.github/blog-health.json').write_text(json.dumps(snapshot,indent=2)+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add .github/blog-health.json
+          git diff --cached --quiet || git commit -m 'Record periodic public blog production health'
+          git push

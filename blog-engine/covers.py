@@ -5,7 +5,7 @@ import base64
 import io
 import json
 from PIL import Image, ImageOps
-from daily import api, summary
+from daily import api, summary, retry_api, verify_releases
 
 MAX_BYTES = 70_000
 SIZE = (768, 432)
@@ -30,6 +30,7 @@ def encode_cover(raw: bytes) -> bytes:
 def run():
     # Each claim is rate-limited by D1. Failure never changes the publication schedule.
     stored = 0
+    failures = 0
     for _ in range(12):
         try:
             result = api("cover-generate", {})
@@ -46,12 +47,25 @@ def run():
                 raise RuntimeError(saved.get("reason", "Cover upload not confirmed"))
             summary("Cover verified in R2: " + json.dumps(saved))
             stored += 1
+            failures = 0
         except Exception as error:
             # The claimed article becomes eligible after its retry delay.
             summary("::warning::Cover attempt deferred: " + str(error)[:250])
-            # Report a failed job truthfully; the hourly schedule retries independently.
-            raise
+            # A malformed individual image must not block the remaining queue.
+            # Stop after two consecutive failures (possible provider outage).
+            failures += 1
+            if failures >= 2:
+                break
     summary(f"Cover objects stored this run: {stored}")
+    # Only due slots can release; recover again after covers become available.
+    summary("Post-cover recovery " + json.dumps(retry_api("recover", {})))
+    state = retry_api("status", {})
+    summary("Publish-ready: " + str(state.get("coverReady", 0)) +
+            "; covered evergreen: " + str(state.get("evergreenCovered", 0)))
+    report = retry_api("production", {})
+    verify_releases(report["recent"])
+    if failures or state.get("coverReady", 0) < 3:
+        raise RuntimeError("Cover generation deferred or less than one day of covered inventory")
 
 if __name__ == "__main__":
     run()
