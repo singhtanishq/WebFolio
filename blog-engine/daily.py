@@ -61,6 +61,10 @@ FEEDS = [
     ("Economic Times Science", "https://economictimes.indiatimes.com/science/rssfeeds/39872847.cms", False),
 ]
 FEEDS += [
+    ("Business Standard Finance", "https://www.business-standard.com/rss/finance-103.rss", False),
+    ("Business Standard Markets", "https://www.business-standard.com/rss/markets/stock-market-news-10618.rss", False),
+    ("Business Standard Commodities", "https://www.business-standard.com/rss/markets/commodities-10608.rss", False),
+    ("Business Standard Economy", "https://www.business-standard.com/rss/economy-102.rss", False),
     ("BBC India", "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", False),
     ("BBC Politics", "https://feeds.bbci.co.uk/news/politics/rss.xml", False),
     ("The Guardian World", "https://www.theguardian.com/world/rss", False),

@@ -467,6 +467,14 @@ const WRITER="@cf/openai/gpt-oss-20b";
 function proseOnly(value){
  return value.replace(/\*\*([^*\n]+)\*\*/g,"$1").replace(/\x60([^\x60\n]+)\x60/g,"$1").trim();
 }
+function cleanStructuredParagraph(p,ids){
+ if(typeof p?.text!=="string"||!Array.isArray(p.sources)||!p.sources.length||p.sources.some(id=>!ids.includes(id)))return null;
+ const references=[...new Set(p.sources)],marks=[...p.text.matchAll(/\[\s*S\d+(?:\s*,\s*S\d+)*\s*\]/gi)];
+ if(marks.some(m=>[...m[0].toUpperCase().matchAll(/S\d+/g)].some(x=>!references.includes(x[0]))))return null;
+ const text=proseOnly(p.text.replace(/\[\s*S\d+(?:\s*,\s*S\d+)*\s*\]/gi,"").replace(/\s+([.,;:!?])/g,"$1").replace(/\s+/g," "));
+ if(text.length<80||productionResidue.test(text)||/\x60{3}|\[\s*S\d+\b|\*\*|^#{1,4}\s/.test(text))return null;
+ return {text,sources:references};
+}
 function parsePart(txt,sourceIds,official=false){
  const sections=[];let current;
  // Model-produced code cannot be treated as verified prose. Drop fenced
@@ -500,10 +508,7 @@ async function parseGeneratedPart(env,prompt,model,sources,evergreen,maxTokens=1
   try{
    const obj=JSON.parse(draft.replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/g,""));
    if(typeof obj.heading!=="string"||obj.heading.length<3||!Array.isArray(obj.paragraphs)||obj.paragraphs.length<1||obj.paragraphs.length>4)throw Error("Invalid section");
-   const paragraphs=obj.paragraphs.map(p=>{
-    if(typeof p.text!=="string"||!Array.isArray(p.sources)||!p.sources.length||p.sources.some(id=>!ids.includes(id))||p.text.length<80||productionResidue.test(p.text))throw Error("Invalid reader paragraph");
-    return {text:proseOnly(p.text),sources:[...new Set(p.sources)]};
-   });
+   const paragraphs=obj.paragraphs.map(p=>cleanStructuredParagraph(p,ids)).filter(Boolean);if(!paragraphs.length)throw Error("Invalid reader paragraph");
    return [{heading:proseOnly(obj.heading).slice(0,140),paragraphs}];
   }catch{}
  }
@@ -631,12 +636,12 @@ async function generate(env,input){
  const defaults=["Lead with a precise answer to the main reader question.","Explain the most important factual distinction.","Explain the dated context or circumstances behind the subject.","Describe a concrete practical implication, clearly separating example from fact.","Explain one useful comparison that the evidence actually supports.","Report an important limitation or exception with a specific example.","Explain what is known and what the sources cannot establish.","Answer a remaining reader question, avoid recapping the article."];
  let sections=[];
  try{
-  const draft=await modelText(env,instruction+" Write one complete 1,700–2,000 word original feature about "+topic+". Return only a JSON object with key sections, an array of 6–9 objects each with heading and paragraphs; each paragraph is an object with text and sources (array of source IDs). Each section has three paragraphs of 90–120 words. Use only supported facts, clearly marked illustrative examples and evidence-based interpretation. Do not add outside facts. No markdown, API documentation or filler. Evidence: "+brief,WRITER,5100);
+  const draft=await modelText(env,instruction.replace("Each paragraph must end in its supporting IDs, from the allowed list.","Use source IDs only in the sources array, never in the text field.")+" Write one complete 1,700–2,000 word original feature about "+topic+". Return only a JSON object with key sections, an array of 6–9 objects each with heading and paragraphs; each paragraph is an object with text and sources (array of source IDs). Each section has three paragraphs of 90–120 words. Use only supported facts, clearly marked illustrative examples and evidence-based interpretation. Do not add outside facts. No markdown, API documentation or filler. Evidence: "+brief,WRITER,5100);
   const obj=JSON.parse(draft.replace(/^\x60{3}(?:json)?\s*|\s*\x60{3}$/g,""));
   if(Array.isArray(obj.sections)){
    sections=obj.sections.slice(0,12).flatMap(s=>{
     if(typeof s.heading!=="string"||s.heading.length<3||!Array.isArray(s.paragraphs))return [];
-    const paragraphs=s.paragraphs.filter(p=>typeof p.text==="string"&&p.text.length>=80&&Array.isArray(p.sources)&&p.sources.length&&p.sources.every(id=>sources.some(x=>x.id===id))&&!productionResidue.test(p.text)).map(p=>({text:proseOnly(p.text),sources:[...new Set(p.sources)]}));
+    const paragraphs=s.paragraphs.map(p=>cleanStructuredParagraph(p,sources.map(x=>x.id))).filter(Boolean);
     return paragraphs.length?[{heading:proseOnly(s.heading).slice(0,140),paragraphs}]:[];
    });
    const overlap=sourceOverlapCheck(sources);
@@ -647,7 +652,7 @@ async function generate(env,input){
  const overlaps=sourceOverlapCheck(sources);
  for(let i=0;i<16&&written()<1850;i++){
   const focus=angles[i]||defaults[i%defaults.length];
-  const prompt=instruction+"Topic: "+topic+". Focus: "+focus+" Return a JSON object with keys heading and paragraphs. Each paragraphs item has text and sources (an array of exact source IDs). Write one specific heading and THREE original paragraphs of 95–125 words each. Do not write a title, bullets, recap or source names outside the assigned citations. Aim for 300–360 words of useful original content in this section. Do not repeat these previously covered ideas: "+JSON.stringify(sections.map(s=>[s.heading,...s.paragraphs.map(p=>p.text.slice(0,85))]))+". Evidence: "+brief;
+  const prompt=instruction.replace("Each paragraph must end in its supporting IDs, from the allowed list.","Use source IDs only in the sources array, never in the text field.")+"Topic: "+topic+". Focus: "+focus+" Return a JSON object with keys heading and paragraphs. Each paragraphs item has text and sources (an array of exact source IDs). Write one specific heading and THREE original paragraphs of 95–125 words each. Do not write a title, bullets, recap or source names outside the assigned citations. Aim for 300–360 words of useful original content in this section. Do not repeat these previously covered ideas: "+JSON.stringify(sections.map(s=>[s.heading,...s.paragraphs.map(p=>p.text.slice(0,85))]))+". Evidence: "+brief;
   try{
    const part=await parseGeneratedPart(env,prompt,i%2?SMALL:WRITER,sources,evergreen,1400);
    sections=pruneRepetition([...sections,...part.map(s=>({...s,paragraphs:s.paragraphs.filter(p=>!overlaps(p.text)&&!productionResidue.test(p.text))}))]).filter(s=>s.paragraphs.length);
@@ -1182,4 +1187,4 @@ export default {async scheduled(controller,env){
  const m=p.match(/^\/blogs\/articles\/([a-z0-9-]+)\/$/);if(m){const result=await readRecord(env,m[1]);if(result?.status==="published")return article(result,await relatedPosts(env,result))}
  return frame("Not found | Tanishq Singh Insights","This page is unavailable.","",'<h1>Page not found</h1><p><a href="/blogs/">Return to insights</a></p>',"",404);
  }};
-export {readerPolicy,readerView,parsePipeTable,readerCategory,sourceOverlapCheck,consolidateSections,pruneRepetition,screen,similarity,fingerprint,tableHtml,citationWriter,checkEditorialStructure,discoveryState,coverPrompt,validWebP,generateCover,saveCover,serveCover,newsCorroborated,dataCandidate,parseGeneratedPart,dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};
+export {cleanStructuredParagraph,readerPolicy,readerView,parsePipeTable,readerCategory,sourceOverlapCheck,consolidateSections,pruneRepetition,screen,similarity,fingerprint,tableHtml,citationWriter,checkEditorialStructure,discoveryState,coverPrompt,validWebP,generateCover,saveCover,serveCover,newsCorroborated,dataCandidate,parseGeneratedPart,dataGuide,replenishData,DATA_CAPACITY,DATA_INDICATORS,DATA_PAIRS,caseGuide,CASE_CAPACITY,replenishCase,validateArticle,cleanSources,slugify,listing,article,feed,sitemap,slot,runSlot,status,generate,pack,unpack,parsePart,recover,archiveOld};

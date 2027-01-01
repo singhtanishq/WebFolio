@@ -380,3 +380,11 @@ test("bounded reader-first section generation reaches long-form approval and pub
  assert.equal((await runSlot(env,"2027-01-01T23")).alreadyPublished,true);
  assert.equal((await status(env,false)).ready,0);
 });
+
+test("structured model citations never leak into article prose and unknown IDs cannot be silently mapped",async()=>{
+ const {cleanStructuredParagraph}=await import("./worker.mjs");
+ const text="This paragraph contains a substantive supported explanation and a second sentence for the reader.";
+ assert.deepEqual(cleanStructuredParagraph({text:text+" [S1]",sources:["S1"]},["S1","S2"]),{text,sources:["S1"]});
+ assert.equal(cleanStructuredParagraph({text:text+" [S2]",sources:["S1"]},["S1","S2"]),null);
+ assert.equal(cleanStructuredParagraph({text:text+" [S99]",sources:["S99"]},["S1"]),null);
+});
