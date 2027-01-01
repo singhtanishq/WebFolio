@@ -121,7 +121,10 @@ def article_date(s):
     return d.replace(tzinfo=dt.timezone.utc) if d.tzinfo is None else d
 def tokens(s):return {w for w in re.findall(r"[a-z0-9]{3,}",s.lower()) if w not in STOP and not w.isdigit()}
 def domain(url):
-    return urllib.parse.urlsplit(url).hostname.lower().removeprefix("www.")
+    h=(urllib.parse.urlsplit(url).hostname or "").lower().removeprefix("www.")
+    if h in {"bbc.co.uk","bbc.com","feeds.bbci.co.uk"}:return "bbc.com"
+    if h in {"feeds.arstechnica.com","arstechnica.com"}:return "arstechnica.com"
+    return h
 def sources(feed):
     publisher,url,primary=feed
     try:
@@ -260,7 +263,7 @@ def choose(recent=()):
         with ThreadPoolExecutor(max_workers=5) as p: selected=[s for s in p.map(retrieve,group) if s]
         selected=list({s["url"]:s for s in selected if s["url"] not in used and len(s["text"])>=(500 if s["primary"] else 180 if s.get("rss_only") else 210)}.values())
         if SENSITIVE.search(a["title"]) and (len({domain(s["url"]) for s in selected})<3 or not a["primary"]):continue
-        if sum(len(s["text"]) for s in selected)<2000:continue
+        if sum(len(s["text"]) for s in selected)<4200:continue
         if len(selected)>=2 and any(not s["primary"] for s in selected) and len({domain(s["url"]) for s in selected})>=2:
             phrase=" ".join(sorted(tokens(a["title"]))[:4]);coverage=discover_gdelt(phrase) if phrase else 0
             print(f"Selected: {a['title']} (GDELT discovery matches: {coverage})",file=sys.stderr)
@@ -431,11 +434,11 @@ def retry_api(action,payload):
         except (urllib.error.URLError,TimeoutError):
             if i==2:raise
         time.sleep(5*(i+1))
-def attempt_ai(state):
+def attempt_ai(state,prefer_news=True):
     """Optional news and fresh-documentation path. A rejection never consumes the case inventory."""
     try:
         discovery=state.get("discoveryRemaining",2)
-        use_news=True
+        use_news=prefer_news
         evidence=choose(state["recent"]) if use_news else []
         evergreen=not bool(evidence)
         topic=None
@@ -550,7 +553,7 @@ def automate():
             if fresh==2 and ready<target and state["attemptsRemaining"]>=2:
                 updated=retry_api("status",{})
                 if updated.get("discoveryRemaining")==1:
-                    attempt_ai(updated)
+                    attempt_ai(updated,prefer_news=False)
     if ready<9:
         summary("::warning::Inventory low: retrying verified discovery on the next scheduled run.")
     if "usedURLs" in state:
