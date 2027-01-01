@@ -2,11 +2,8 @@ name: Daily Insights — rolling long-form inventory
 on:
   schedule:
     - cron: '20 * * * *'
-  push:
-    branches: [main]
-    paths:
-      - 'blog-engine/**'
-      - '.github/workflows/daily-blog.yml'
+  # Publishing is scheduled, not triggered by unrelated blog UI/source pushes.
+  # Manual workflow_dispatch remains available for deliberate recovery.
   workflow_dispatch:
 permissions:
   contents: read
