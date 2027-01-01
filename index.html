@@ -94,6 +94,72 @@
     @media (max-width: 390px) {
       .project-links .project-source { font-size:12px; padding-inline:8px; gap:6px; }
     }
+
+    /* Homepage-only overview sections: shared palette, compact spacing and responsive cards. */
+    .home-section { padding-block:clamp(64px,8vw,108px); }
+    .home-section .section-head { margin-bottom:clamp(25px,4vw,44px); }
+    .home-about-grid,.home-career,.home-academic { display:grid; grid-template-columns:1.15fr 1fr; gap:clamp(20px,3.5vw,42px); align-items:start; }
+    .home-about-grid { align-items:center; }
+    .home-about-grid > *, .home-career > *, .home-academic > *, .home-three > *, .home-skills > * { min-width:0; }
+    .home-prose { margin-top:18px; color:var(--ink-2); line-height:1.8; }
+    .home-actions,.home-section-action { display:flex; flex-wrap:wrap; gap:12px; align-items:center; }
+    .home-actions { margin-top:26px; }
+    .home-section-action { justify-content:center; margin-top:clamp(24px,4vw,40px); }
+    .home-profile,.home-card,.home-current,.home-medal,.home-assessment { padding:clamp(20px,3vw,30px); }
+    .home-profile,.home-current,.home-medal { background:radial-gradient(ellipse at 95% 0%,rgba(139,92,246,.12),transparent 65%),linear-gradient(150deg,rgba(255,255,255,.05),rgba(255,255,255,.018)); }
+    .home-profile-head,.home-role-top { display:flex; gap:15px; align-items:center; }
+    .home-profile-head > div,.home-role-top > div { min-width:0; }
+    .home-logo { width:56px; height:56px; object-fit:contain; border-radius:50%; flex:none; background:#fff0; border:1px solid var(--line); }
+    .home-profile-head h3,.home-role-top h3 { font-size:clamp(18px,2.2vw,24px); }
+    .home-profile-head p,.home-meta { color:var(--ink-2); font-size:13px; }
+    .home-profile-facts { margin:22px 0; }
+    .home-profile-facts > div { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:13px 0; border-top:1px solid var(--line); font-size:14px; }
+    .home-profile-facts > div > span { color:var(--ink-2); }
+    .home-profile-facts strong { text-align:right; font-weight:600; }
+    .home-socials { display:flex; flex-wrap:wrap; gap:8px; }
+    .home-socials a { display:inline-flex; gap:7px; align-items:center; min-height:44px; padding:8px 11px; border:1px solid var(--line); border-radius:10px; background:var(--glass); font-size:13px; transition:color .2s,border-color .2s; }
+    .home-socials a:hover,.home-socials a:focus-visible { color:var(--cyan); border-color:var(--cyan); }
+    .home-socials img { border-radius:50%; object-fit:contain; }
+    .home-current,.home-card,.home-medal { display:flex; flex-direction:column; gap:12px; }
+    .home-current { min-height:100%; justify-content:center; }
+    .home-current > p,.home-card > p:not(.home-meta),.home-medal p:not(.home-meta),.home-assessment p:not(.home-meta) { color:var(--ink-2); line-height:1.7; font-size:15px; }
+    .home-current > p { margin-block:8px; }
+    .home-status { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--green); margin-right:5px; box-shadow:0 0 10px var(--green); }
+    .home-past,.home-academic-side { display:grid; gap:14px; }
+    .home-card { gap:9px; transition:border-color .25s,box-shadow .25s; }
+    .home-card:hover,.home-current:hover,.home-medal:hover { border-color:#a78bfa70; }
+    .home-card h3 { font-size:clamp(18px,1.8vw,21px); }
+    .home-card .home-logo { width:46px; height:46px; }
+    .home-text-link { display:inline-flex; align-items:center; gap:8px; min-height:44px; align-self:flex-start; color:var(--cyan); font-size:14px; font-weight:600; margin-top:auto; transition:color .2s; }
+    .home-text-link:hover,.home-text-link:focus-visible { color:var(--ink); }
+    .home-text-link span { transition:transform .25s; }
+    .home-text-link:hover span { transform:translateX(4px); }
+    .home-medal { flex-direction:row; align-items:center; min-height:100%; gap:clamp(12px,2.5vw,30px); }
+    .home-medal-image { width:clamp(92px,13vw,160px); height:auto; object-fit:contain; flex:none; }
+    .home-medal h3 { font-size:clamp(24px,3vw,38px); margin:6px 0 10px; }
+    .home-grade { display:flex; flex-direction:column; margin:16px 0 6px; }
+    .home-grade strong { font-family:var(--font-display); font-size:clamp(26px,4vw,44px); line-height:1.1; color:var(--cyan); }
+    .home-grade small { font-size:.45em; color:var(--ink-2); }
+    .home-grade > span { color:var(--ink-2); font-size:13px; margin-top:6px; }
+    .home-three,.home-skills { display:grid; gap:20px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+    .home-skills { grid-template-columns:repeat(4,minmax(0,1fr)); }
+    .home-skills .skill-group { padding:22px; }
+    .home-assessment { display:flex; align-items:center; justify-content:space-between; gap:20px; margin-top:32px; }
+    .home-assessment h3 { margin:5px 0 8px; }
+    .home-assessment .btn { flex:none; }
+    .home-insights-grid[hidden],.home-insights-status[hidden] { display:none; }
+    .home-insight { padding:0; overflow:hidden; }
+    .home-insight-cover { display:block; aspect-ratio:16/9; width:100%; object-fit:cover; border-bottom:1px solid var(--line); }
+    .home-insight-copy { display:flex; flex-direction:column; gap:10px; padding:22px; flex:1; }
+    .home-insight-copy h3 a { transition:color .2s; }
+    .home-insight-copy h3 a:hover,.home-insight-copy h3 a:focus-visible { color:var(--cyan); }
+    .home-insight-copy > p:not(.home-meta) { color:var(--ink-2); font-size:14px; line-height:1.65; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+    .home-insights-status { color:var(--ink-2); }
+    @media(max-width:1000px){ .home-skills { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+    @media(max-width:800px){ .home-about-grid,.home-career,.home-academic { grid-template-columns:1fr; } .home-current,.home-medal { min-height:0; } .home-three { grid-template-columns:repeat(2,minmax(0,1fr)); } .home-three > :last-child:nth-child(odd) { grid-column:1/-1; } }
+    @media(max-width:640px){ .home-three,.home-skills { grid-template-columns:1fr; } .home-assessment { align-items:flex-start; flex-direction:column; } .home-assessment .btn { flex:none; } .home-medal { align-items:flex-start; } .home-profile-facts > div { font-size:13px; } .home-section-action { justify-content:flex-start; } }
+    @media(max-width:370px){ .home-medal { flex-direction:column; } .home-actions .btn,.home-section-action .btn { max-width:100%; white-space:normal; } }
+    @media(prefers-reduced-motion:reduce){ .home-section *, .home-section *::before { transition:none!important; animation:none!important; } }
   </style>
 </head>
 
@@ -350,7 +416,70 @@
       </div>
     </section>
 
-    <section class="section" id="offer">
+    <section class="section home-section" id="about-preview"><div class="container">
+
+        <div class="home-about-grid">
+          <div data-reveal>
+            <p class="eyebrow">About me</p>
+            <h2 class="section-title">Hello, I'm <span class="grad-text">Tanishq Singh.</span></h2>
+            <p class="section-sub">A software developer and growth engineer based in India, working at the intersection of scalable software, thoughtful design and digital discoverability.</p>
+            <p class="home-prose">I build modern web applications, work across cloud infrastructure, and explore how AI, automation and security can make digital products more useful and reliable. From the first design decision to deployment, I care about how the entire experience works.</p>
+            <div class="home-actions"><a href="about.html" class="btn btn-primary" data-magnetic>More About Me <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a><a href="about.html#download" class="btn btn-ghost" data-magnetic>My Résumé <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
+          </div>
+          <aside class="home-profile glass" data-reveal="right" data-spot>
+            <div class="home-profile-head"><img class="home-logo" src="assets/images/logo.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><h3>Tanishq Singh</h3><p>Software Developer &amp; Growth Engineer</p></div></div>
+            <div class="home-profile-facts">
+              <div><span>Based in</span><strong>Varanasi, India</strong></div>
+              <div><span>Professional experience</span><strong><span data-experience-start="2024-06-01">2</span>+ years</strong></div>
+              <div><span>Working across</span><strong>Web · Cloud · Growth</strong></div>
+            </div>
+            <div class="home-socials">
+              <a href="https://github.com/singhtanishq" target="_blank" rel="noopener noreferrer"><img src="assets/images/github.webp" alt="" width="22" height="22" loading="lazy">GitHub</a>
+              <a href="https://gitlab.com/singhtanishq/" target="_blank" rel="noopener noreferrer"><img src="assets/images/gitlab.webp" alt="" width="22" height="22" loading="lazy">GitLab</a>
+              <a href="https://leetcode.com/u/tanishqsingh/" target="_blank" rel="noopener noreferrer"><img src="assets/images/leetcode.webp" alt="" width="22" height="22" loading="lazy">LeetCode</a>
+            </div>
+          </aside>
+        </div>
+    </div></section>
+<div class="container"><div class="sect-line"></div></div>    <section class="section home-section" id="career-preview"><div class="container">
+<div class="section-head" data-reveal><p class="eyebrow">Professional journey</p><h2 class="section-title">Engineering across <span class="grad-text">products and platforms</span></h2><p class="section-sub">A snapshot of my full-time work, from building software to supporting growth and cloud security.</p></div>
+        <div class="home-career">
+          <article class="home-current glass" data-reveal data-spot>
+            <div class="home-role-top"><img class="home-logo" src="assets/images/elantis.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><p class="home-meta"><span class="home-status"></span> Current role · Oct 2026 – Present</p><h3>Growth Engineer at Elantis</h3><p class="home-meta">Full-time · San Jose, USA · Remote</p></div></div>
+            <p>Building high-performance web experiences, improving search discoverability, managing multi-cloud infrastructure and contributing to AI agent security initiatives.</p>
+            <div class="project-tags"><span class="tag">React &amp; Next.js</span><span class="tag">SEO / AEO / GEO</span><span class="tag">Cloud</span><span class="tag">AI Security</span></div>
+            <a class="home-text-link" href="experience.html#work">Explore my work experience <span aria-hidden="true">→</span></a>
+          </article>
+          <div class="home-past">
+            <article class="home-card glass" data-reveal data-spot style="--rd:0ms"><img class="home-logo" src="assets/images/fireshark.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Oct 2025 – Oct 2026 · Full-time</p><h3>Software Developer · FireShark</h3><p>Secure full-stack systems, responsive UI/UX, databases and application security.</p><a class="home-text-link" href="experience.html#work">Role details <span aria-hidden="true">→</span></a></article>
+            <article class="home-card glass" data-reveal data-spot style="--rd:80ms"><img class="home-logo" src="assets/images/hexafusion.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Jun 2024 – Sep 2025 · Full-time</p><h3>Software Developer · HexaFusion Technologies</h3><p>MERN applications, automated tests, database optimization and CI/CD workflows.</p><a class="home-text-link" href="experience.html#work">Role details <span aria-hidden="true">→</span></a></article>
+          </div>
+        </div>
+        <div class="home-section-action" data-reveal><a href="experience.html#work" class="btn btn-ghost" data-magnetic>View Work Experience <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
+    </div></section>
+<div class="container"><div class="sect-line"></div></div>    <section class="section home-section" id="education-preview"><div class="container">
+<div class="section-head" data-reveal><p class="eyebrow">Academic foundations</p><h2 class="section-title">Learning with <span class="grad-text">purpose</span></h2><p class="section-sub">The academic foundations, credentials and milestones behind my engineering journey.</p></div>
+        <div class="home-academic">
+          <article class="home-medal glass" data-reveal data-spot>
+            <img class="home-medal-image" src="assets/images/silver.webp" alt="Silver medal" width="160" height="160" loading="lazy" decoding="async">
+            <div><p class="home-meta">IIIT Manipur · Batch of 2025</p><h3>Silver Medalist</h3><p>B.Tech in Electronics and Communication Engineering at Indian Institute of Information Technology Senapati, Manipur.</p>
+              <div class="home-grade"><strong>8.87 <small>/ 10</small></strong><span>CGPA · 2021–2025</span></div>
+              <a class="home-text-link" href="experience.html#education">View education <span aria-hidden="true">→</span></a>
+            </div>
+          </article>
+          <div class="home-academic-side">
+            <article class="home-card glass" data-reveal data-spot style="--rd:0ms"><img class="home-logo" src="assets/images/gfg.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">GeeksforGeeks · Nov 2026</p><h3>Build with Codex</h3><p>Hands-on training and project development using OpenAI Codex.</p><a class="home-text-link" href="experience.html#certifications">Explore certifications <span aria-hidden="true">→</span></a></article>
+            <article class="home-card glass" data-reveal data-spot style="--rd:80ms"><img class="home-logo" src="assets/images/leetcode.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">LeetCode · Oct 2025</p><h3>500 Days of Coding</h3><p>A milestone in consistent problem-solving and coding practice.</p><a class="home-text-link" href="experience.html#achievements">Explore achievements <span aria-hidden="true">→</span></a></article>
+          </div>
+        </div>
+    </div></section>
+<div class="container"><div class="sect-line"></div></div>    <section class="section home-section" id="skills-preview"><div class="container">
+<div class="section-head" data-reveal><p class="eyebrow">Technical toolkit</p><h2 class="section-title">From interface <span class="grad-text">to infrastructure</span></h2><p class="section-sub">A practical stack for building, shipping and maintaining modern digital products.</p></div>
+        <div class="home-skills">
+<article class="skill-group glass" data-reveal data-spot style="--rd:0ms"><h3><span class="g-dot"></span>Frontend &amp; experience</h3><div class="skill-chips"><span class="skill-chip">React</span><span class="skill-chip">Next.js</span><span class="skill-chip">TypeScript</span><span class="skill-chip">Tailwind CSS</span></div></article><article class="skill-group glass" data-reveal data-spot style="--rd:60ms"><h3><span class="g-dot"></span>Backend &amp; data</h3><div class="skill-chips"><span class="skill-chip">Node.js</span><span class="skill-chip">Express.js</span><span class="skill-chip">PostgreSQL</span><span class="skill-chip">MongoDB</span></div></article><article class="skill-group glass" data-reveal data-spot style="--rd:120ms"><h3><span class="g-dot"></span>Cloud &amp; DevOps</h3><div class="skill-chips"><span class="skill-chip">AWS</span><span class="skill-chip">GCP</span><span class="skill-chip">Azure</span><span class="skill-chip">Docker</span><span class="skill-chip">Kubernetes</span><span class="skill-chip">CI/CD</span></div></article><article class="skill-group glass" data-reveal data-spot style="--rd:180ms"><h3><span class="g-dot"></span>Quality &amp; discovery</h3><div class="skill-chips"><span class="skill-chip">Selenium</span><span class="skill-chip">Jest</span><span class="skill-chip">SEO</span><span class="skill-chip">AEO</span><span class="skill-chip">GEO</span><span class="skill-chip">Performance</span></div></article>
+        </div><div class="home-section-action" data-reveal><a href="experience.html#skills" class="btn btn-ghost" data-magnetic>View All Skills <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
+    </div></section>
+<div class="container"><div class="sect-line"></div></div>    <section class="section" id="offer">
       <div class="container">
         <div class="section-head" data-reveal>
           <p class="eyebrow">What I Offer</p>
@@ -401,6 +530,7 @@
             <p>Working closely with teams to bring your vision to life</p>
           </div>
         </div>
+        <div class="home-section-action" data-reveal><a href="services.html#products" class="btn btn-ghost" data-magnetic>Explore What I Offer <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
       </div>
     </section>
 
@@ -411,7 +541,7 @@
         <div class="section-head" data-reveal>
           <p class="eyebrow">Selected Work</p>
           <h2 class="section-title">Featured <span class="grad-text">Projects</span></h2>
-          <p class="section-sub">Showcase of recent work and innovations.</p>
+          <p class="section-sub">Six selected projects spanning web applications, AI agent governance, banking and developer tools.</p>
         </div>
 
         <div class="projects-grid">
@@ -489,6 +619,80 @@
               <p>The staff dashboard connects each order to stock levels and customer records. Store managers can review sales, handle replacement requests and issue invoices using the same order information.</p>
             </template>
           </article>
+          <article class="project-card" data-reveal data-spot style="--rd:0ms">
+            <button type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Agent OS" class="project-media" data-cursor="View">
+              <span class="project-idx">04</span>
+              <img srcset="assets/thumbs/agentos.webp 826w, assets/images/agentos.webp 1652w" sizes="(max-width: 620px) 92vw, (max-width: 950px) 46vw, 400px" decoding="async" src="assets/images/agentos.webp" alt="Access controls connecting an agent to mail and data tools" width="826" height="500" loading="lazy" />
+            </button>
+            <div class="project-body">
+              <h3><button class="project-name" type="button" aria-haspopup="dialog" aria-controls="project-preview">Agent OS <span>AI Agent Control Plane</span></button></h3>
+              <p>Registers, deploys, monitors, and governs AI agents with workload identities, permissions, budgets, and execution history.</p>
+              <div class="project-tags"><span class="tag">Go</span><span class="tag">Python</span><span class="tag">Next.js</span><span class="tag">PostgreSQL</span></div>
+              <div class="project-links">
+                <a href="https://github.com/singhtanishq/AgentOS" target="_blank" rel="noopener noreferrer" class="icon-btn project-source" aria-label="Source code for Agent OS on GitHub">
+                  <img src="assets/images/github.webp" alt="" width="19" height="19" />
+                Source code</a>
+                <button class="project-view" type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Agent OS">
+                  View <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <template data-image="assets/images/agentos_view.webp" data-repo="AgentOS">
+              <p>Agent OS gives engineering teams a central place to register, deploy and monitor AI agents. Each agent has an identity, a version history and a record of its activity.</p>
+              <p>Teams can define which tools an agent may use, set spending limits and inspect individual runs. When a task fails, they can trace the execution and identify which version was active.</p>
+              <p>The platform separates administration from execution. A Go service manages access and policies, while a Python runtime handles agent tasks and reports their progress to the dashboard.</p>
+            </template>
+          </article>
+
+          <article class="project-card" data-reveal data-spot style="--rd:90ms">
+            <button type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Fusion Banking" class="project-media" data-cursor="View">
+              <span class="project-idx">05</span>
+              <img srcset="assets/thumbs/fusionbanking.webp 826w, assets/images/fusionbanking.webp 1652w" sizes="(max-width: 620px) 92vw, (max-width: 950px) 46vw, 400px" decoding="async" src="assets/images/fusionbanking.webp" alt="Secure payment card and money transfer" width="826" height="500" loading="lazy" />
+            </button>
+            <div class="project-body">
+              <h3><button class="project-name" type="button" aria-haspopup="dialog" aria-controls="project-preview">Fusion Banking <span>Digital Banking Demo</span></button></h3>
+              <p>Simulates account opening, KYC, two-factor net banking, transfers, and administrative review workflows without real money movement.</p>
+              <div class="project-tags"><span class="tag">Laravel</span><span class="tag">React</span><span class="tag">TypeScript</span><span class="tag">2FA</span></div>
+              <div class="project-links">
+                <a href="https://github.com/singhtanishq/FusionBanking" target="_blank" rel="noopener noreferrer" class="icon-btn project-source" aria-label="Source code for Fusion Banking on GitHub">
+                  <img src="assets/images/github.webp" alt="" width="19" height="19" />
+                Source code</a>
+                <button class="project-view" type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Fusion Banking">
+                  View <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <template data-image="assets/images/fusionbanking_view.webp" data-repo="FusionBanking">
+              <p>Fusion Banking demonstrates how customers and bank staff interact throughout the life of an account, from the initial application to everyday transactions.</p>
+              <p>Applicants can submit identity details and track their application. Once an account is active, customers can sign in with two-factor authentication, review balances, transfer funds and explore fixed deposits.</p>
+              <p>Staff use a separate workspace to review applications and manage banking requests according to their roles. The platform uses sample accounts and simulated transactions, so the entire process can be explored without moving real money.</p>
+            </template>
+          </article>
+
+          <article class="project-card" data-reveal data-spot style="--rd:180ms">
+            <button type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Bug Snap" class="project-media" data-cursor="View">
+              <span class="project-idx">06</span>
+              <img srcset="assets/thumbs/bugsnap.webp 826w, assets/images/bugsnap.webp 1652w" sizes="(max-width: 620px) 92vw, (max-width: 950px) 46vw, 400px" decoding="async" src="assets/images/bugsnap.webp" alt="Annotated screenshot and bug checklist" width="826" height="500" loading="lazy" />
+            </button>
+            <div class="project-body">
+              <h3><button class="project-name" type="button" aria-haspopup="dialog" aria-controls="project-preview">Bug Snap <span>Visual Bug Reporting Studio</span></button></h3>
+              <p>Creates reproducible defect reports with annotated screenshots, reproduction steps, diagnostics, and user-reviewed redaction.</p>
+              <div class="project-tags"><span class="tag">React</span><span class="tag">TypeScript</span><span class="tag">Canvas</span><span class="tag">QA</span></div>
+              <div class="project-links">
+                <a href="https://github.com/singhtanishq/BugSnap" target="_blank" rel="noopener noreferrer" class="icon-btn project-source" aria-label="Source code for Bug Snap on GitHub">
+                  <img src="assets/images/github.webp" alt="" width="19" height="19" />
+                Source code</a>
+                <button class="project-view" type="button" aria-haspopup="dialog" aria-controls="project-preview" aria-label="View Bug Snap">
+                  View <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+                </button>
+              </div>
+            </div>
+            <template data-image="assets/images/bugsnap_view.webp" data-repo="BugSnap">
+              <p>Bug Snap helps testers and developers turn a screenshot into a bug report that another person can reproduce. It combines visual evidence, reproduction steps and optional diagnostic details.</p>
+              <p>A tester can highlight the affected area, describe the steps that led to the issue and compare the expected result with what actually happened. They can also review sensitive details before sharing the report.</p>
+              <p>The application prepares the report in the browser. Users can export the annotated image, download a bundle of evidence or copy a formatted report into their issue tracker.</p>
+            </template>
+          </article>
         </div>
 
         <div class="section-cta" data-reveal>
@@ -500,6 +704,34 @@
       </div>
     </section>
 
+<div class="container"><div class="sect-line"></div></div>    <section class="section home-section" id="research-preview"><div class="container">
+<div class="section-head" data-reveal><p class="eyebrow">Beyond the portfolio</p><h2 class="section-title">Research &amp; <span class="grad-text">open exploration</span></h2><p class="section-sub">Exploring how systems work, documenting experiments and sharing what I learn.</p></div>
+        <div class="home-three">
+          <article class="home-card glass" data-reveal data-spot style="--rd:0ms"><img class="home-logo" src="assets/images/code.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Research report · Oct 2024</p><h3>VLSI &amp; Cryptographic Systems</h3><p>Priority encoder and AES cryptographic engine design using the RTL-to-GDSII flow.</p><a class="home-text-link" href="projects.html#research">View research <span aria-hidden="true">→</span></a></article>
+          <article class="home-card glass" data-reveal data-spot style="--rd:80ms"><img class="home-logo" src="assets/images/iitbhu.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Research paper · Jul 2023</p><h3>Wireless Sensor Networks</h3><p>Concentric disc-based partitioning for data collection and transmission in wireless sensor networks.</p><a class="home-text-link" href="projects.html#research">View research <span aria-hidden="true">→</span></a></article>
+          <article class="home-card glass" data-reveal data-spot style="--rd:160ms"><img class="home-logo" src="assets/images/github.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Public repositories and profiles</p><h3>Open Source &amp; Coding</h3><p>Explore the code behind my projects, coding profiles and open-source activity.</p><a class="home-text-link" href="projects.html#opensource">Explore open source <span aria-hidden="true">→</span></a></article>
+        </div>
+        <div class="home-section-action" data-reveal><a href="projects.html#research" class="btn btn-ghost" data-magnetic>Research &amp; Publications <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a><a href="about.html#coding" class="btn btn-ghost" data-magnetic>Coding Profiles <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
+    </div></section>
+<div class="container"><div class="sect-line"></div></div>    <section class="section home-section" id="services-preview"><div class="container">
+<div class="section-head" data-reveal><p class="eyebrow">Work with me</p><h2 class="section-title">Make your next idea <span class="grad-text">a reality</span></h2><p class="section-sub">Support for building a product, improving an existing application or making technical decisions.</p></div>
+        <div class="home-three">
+          <article class="home-card glass" data-reveal data-spot style="--rd:0ms"><img class="home-logo" src="assets/images/webdev.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Build</p><h3>Development &amp; Delivery</h3><p>Custom web applications, responsive design, performance and secure deployments.</p><a class="home-text-link" href="services.html#products">Development services <span aria-hidden="true">→</span></a></article>
+          <article class="home-card glass" data-reveal data-spot style="--rd:80ms"><img class="home-logo" src="assets/images/collab.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Plan</p><h3>Technical Consultancy</h3><p>Architecture, technology choices, code review and development mentoring.</p><a class="home-text-link" href="services.html#consultancy">Consultancy services <span aria-hidden="true">→</span></a></article>
+          <article class="home-card glass" data-reveal data-spot style="--rd:160ms"><img class="home-logo" src="assets/images/perform.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Optimize</p><h3>Review &amp; Improve</h3><p>Identify performance and code quality improvements or explore technical writing and training.</p><a class="home-text-link" href="services.html#more">Additional services <span aria-hidden="true">→</span></a></article>
+        </div>
+        <div class="home-section-action" data-reveal><a href="services.html" class="btn btn-primary" data-magnetic>View All Services <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a><a href="services.html#pricing" class="btn btn-ghost" data-magnetic>Explore Pricing <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
+        <aside class="home-assessment glass" data-reveal data-spot>
+          <div><p class="home-meta">Free self-guided tool</p><h3>Shadow AI Detection Assessment</h3><p>Explore your organization's reported AI agent controls with a short questionnaire. A starting point for discussion, not an independent security audit.</p></div>
+          <a href="/shadow-ai-assessment/" class="btn btn-ghost" data-magnetic>Take the Assessment <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a>
+        </aside>
+    </div></section>
+<div class="container"><div class="sect-line"></div></div>    <section class="section home-section" id="insights-preview"><div class="container">
+<div class="section-head" data-reveal><p class="eyebrow">Latest insights</p><h2 class="section-title">Ideas worth <span class="grad-text">exploring</span></h2><p class="section-sub">Source-backed stories and explainers on technology, finance, global developments, careers and more.</p></div>
+        <div id="home-insights-grid" class="home-three home-insights-grid" hidden></div>
+        <p id="home-insights-status" class="home-insights-status" role="status" aria-live="polite">Explore the latest articles in Insights.</p>
+        <div class="home-section-action" data-reveal><a href="/blogs/" class="btn btn-primary" data-magnetic>View All Insights <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a><a href="/blogs/feed.xml" class="btn btn-ghost" data-magnetic>RSS Feed <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
+    </div></section>
     <section class="section" style="padding-top: 0">
       <div class="container">
         <div class="cta-panel border-anim" data-reveal="zoom">
@@ -674,6 +906,7 @@
   </script>
 
   <script src="script.js"></script>
+  <script src="home-insights.js" defer></script>
 </body>
 </html>
 
