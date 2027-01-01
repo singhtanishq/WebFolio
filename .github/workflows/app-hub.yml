@@ -1,0 +1,45 @@
+name: App hub deploy
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '.github/workflows/app-hub.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: app-hub-production
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Validate catalogue
+        run: |
+          node --test app/catalogue.test.mjs
+          node --check app/script.js
+          node --check app/theme.js
+          python3 -m py_compile app/deploy.py
+      - name: Publish static assets
+        env:
+          APP_HUB_DEPLOY_TOKEN: ${{ secrets.APP_HUB_DEPLOY_TOKEN }}
+        run: python3 app/deploy.py
+      - name: Verify live hub
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 4 https://app.tanishqsingh.in/ -o /tmp/app-hub.html
+          grep -F 'Explore applications' /tmp/app-hub.html
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --retry-delay 4 https://app.tanishqsingh.in/apps.json -o /tmp/app-hub-catalogue.json
+          cmp app/apps.json /tmp/app-hub-catalogue.json
+          python3 - <<'PY'
+          import json, urllib.request
+          for app in json.load(open('app/apps.json')):
+              url = 'https://app.tanishqsingh.in/' + app['slug'] + '/'
+              with urllib.request.urlopen(url, timeout=20) as response:
+                  assert response.status == 200 and 'text/html' in response.headers.get('Content-Type', ''), url
+          PY

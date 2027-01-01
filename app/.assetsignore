@@ -2,3 +2,5 @@
 wrangler.jsonc
 README.md
 *.test.mjs
+deploy.py
+__pycache__/
