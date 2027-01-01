@@ -1221,6 +1221,13 @@ html.js [data-reveal].revealed {
   position: relative;
   padding: calc(var(--header-h) + clamp(64px, 9vw, 110px)) 0 clamp(30px, 4vw, 48px);
 }
+.page-head .page-label {
+  color: var(--cyan);
+  font: 500 12px/1.6 var(--font-mono);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  margin-bottom: 12px;
+}
 .page-head .crumbs {
   display: flex;
   align-items: center;
