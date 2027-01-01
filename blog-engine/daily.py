@@ -364,6 +364,37 @@ def rank_guides(options,recent,attempt):
     pos=(int(NOW.timestamp()//3600)*7+attempt*3)%len(options)
     return sorted(options[pos:]+options[:pos],key=lambda row:frequency[domain(row[0])]+2*sum(bool(r.get("title")) and beat(r.get("title",""))==beat(dict(GUIDES).get(row[0],row[0])) for r in recent[:9]))
 
+# Read direct supporting pages as well as the lead. Landing pages alone
+# rarely contain enough evidence for a useful long-form feature.
+def guide_evidence(url, title, page, used, limit=3):
+    parser=Links();parser.feed(page)
+    topic_words=tokens(title)
+    ranked=[]
+    for href in parser.links:
+        target=urllib.parse.urljoin(url,href)
+        u=urllib.parse.urlsplit(target)
+        canonical=urllib.parse.urlunsplit((u.scheme,u.netloc,u.path,"",""))
+        if u.scheme!="https" or u.hostname!=urllib.parse.urlsplit(url).hostname or canonical.rstrip("/")==url.rstrip("/") or canonical.rstrip("/") in used or BLOCK.search(canonical):continue
+        path_words=tokens(urllib.parse.unquote(u.path).replace("-"," ").replace("_"," "))
+        overlap=len(path_words & topic_words)
+        if overlap:ranked.append((overlap,canonical))
+    candidates=list(dict.fromkeys(u for _,u in sorted(ranked,reverse=True)))[:limit*3]
+    def read(target):
+        try:
+            raw,final=fetch(target,timeout=10)
+            if urllib.parse.urlsplit(final).hostname!=urllib.parse.urlsplit(url).hostname:return None
+            page=raw.decode("utf-8",errors="replace")
+            h=re.search(r"<h1\b[^>]*>(.*?)</h1>",page,re.S|re.I)
+            body=re.search(r"<(?:article|main)\b[^>]*>(.*?)</(?:article|main)>",page,re.S|re.I)
+            if not h or not body:return None
+            heading=plain(h.group(1));evidence=plain(body.group(1))
+            if len(evidence)<1800 or len(tokens(heading)&topic_words)<1:return None
+            return dict(title=heading[:300],url=final,publisher=domain(final),date=NOW.date().isoformat()+" (retrieved)",text=evidence[:10000],primary=True)
+        except Exception:return None
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        results=[r for r in pool.map(read,candidates) if r]
+    return list({r["url"]:r for r in results}.values())[:limit]
+
 def choose_evergreen(used, recent=(), attempt=0):
     # A tutorial about a documented API needs one authoritative reference, not a second news outlet.
     used={x.removesuffix(".html").rstrip("/") for x in used}
@@ -392,7 +423,11 @@ def choose_evergreen(used, recent=(), attempt=0):
             evidence=plain(body.group(1) if body else page)
             if len(evidence)<(2000 if url in featured else 5400) or len(title)<3 or BLOCK.search(title):continue
             if final.removesuffix(".html").rstrip("/") in used:continue
-            return [dict(title=featured.get(url,title)[:300],url=final,publisher=publisher,date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)]
+            topic=featured.get(url,title)
+            lead=dict(title=topic[:300],url=final,publisher=publisher,date=NOW.date().isoformat()+" (retrieved)",text=evidence[:12000],primary=True)
+            corroborating=guide_evidence(final,topic,body.group(1) if body else page,used)
+            if len(evidence)<5400 and not corroborating:continue
+            return [lead]+corroborating
         except Exception:continue
     return []
 # A network-independent evidence source: the installed CPython standard library's
