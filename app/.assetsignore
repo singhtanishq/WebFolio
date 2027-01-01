@@ -1,0 +1,4 @@
+.assetsignore
+wrangler.jsonc
+README.md
+*.test.mjs
