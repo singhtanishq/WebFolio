@@ -64,8 +64,12 @@ def run():
             "; covered evergreen: " + str(state.get("evergreenCovered", 0)))
     report = retry_api("production", {})
     verify_releases(report["recent"])
-    if failures or state.get("coverReady", 0) < 3:
-        raise RuntimeError("Cover generation deferred or less than one day of covered inventory")
+    # An empty cover queue with a depleted editorial reserve is not a cover
+    # generator failure. Surface the shortage without hiding real image errors.
+    if failures:
+        raise RuntimeError("One or more cover generation attempts failed; see warnings above")
+    if state.get("coverReady", 0) < 3:
+        summary("::warning::Covered editorial reserve below one day: " + str(state.get("coverReady", 0)) + " approved articles. No eligible missing covers; discovery must replenish the queue.")
 
 if __name__ == "__main__":
     run()
