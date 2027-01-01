@@ -648,7 +648,11 @@ def automate():
         summary(production_summary(report,(NOW+dt.timedelta(minutes=330)).date()))
         verify_releases(report["recent"])
     except Exception as e:summary("::warning::Production verification unavailable "+str(e)[:160])
-    if final["ready"]<3:raise RuntimeError("Critical inventory")
-    if final.get("evergreenCovered",final["ready"])<9:summary("::warning::Less than three days of covered evergreen inventory")
+    # A low reserve is a capacity warning, not a failed execution. Keep the
+    # publication quality/cover gates intact; only actual script/API errors fail CI.
+    if final["ready"]<3:
+        summary(f"::warning::Critical editorial reserve: {final['ready']} approved articles; at least 3 needed for one day. The next scheduled discovery will retry within the daily attempt budget. No unapproved drafts will publish.")
+    if final.get("evergreenCovered",final["ready"])<9:
+        summary("::warning::Less than three days of approved, covered evergreen inventory")
 
 if __name__=="__main__":automate()
