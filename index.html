@@ -96,9 +96,10 @@
     }
 
     /* Homepage-only overview sections: shared palette, compact spacing and responsive cards. */
-    .home-section { padding-block:clamp(64px,8vw,108px); }
-    .home-section .section-head { margin-bottom:clamp(25px,4vw,44px); }
-    .home-about-grid,.home-career,.home-academic { display:grid; grid-template-columns:1.15fr 1fr; gap:clamp(20px,3.5vw,42px); align-items:start; }
+    .home-section, #offer, #featured { padding-block:clamp(48px,6vw,84px); }
+    .home-section .section-head, #offer .section-head, #featured .section-head { margin-bottom:clamp(24px,3.5vw,38px); }
+    #featured .section-cta { margin-top:clamp(26px,4vw,40px); }
+    .home-about-grid,.home-career,.home-academic { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(18px,2.5vw,28px); align-items:stretch; }
     .home-about-grid { align-items:center; }
     .home-about-grid > *, .home-career > *, .home-academic > *, .home-three > *, .home-skills > * { min-width:0; }
     .home-prose { margin-top:18px; color:var(--ink-2); line-height:1.8; }
@@ -121,11 +122,24 @@
     .home-socials a:hover,.home-socials a:focus-visible { color:var(--cyan); border-color:var(--cyan); }
     .home-socials img { border-radius:50%; object-fit:contain; }
     .home-current,.home-card,.home-medal { display:flex; flex-direction:column; gap:12px; }
-    .home-current { min-height:100%; justify-content:center; }
+    .home-current,.home-medal { justify-content:space-between; gap:16px; }
+    .home-current .home-text-link,.home-medal .home-text-link { margin-top:0; }
+    .home-role-top h3,.home-compact-head h3 { text-wrap:pretty; }
+    .home-role-top .home-meta,.home-compact-head .home-meta { line-height:1.45; }
+    .home-focus { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; }
+    .home-focus > div { min-width:0; padding:13px 14px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.025); }
+    .home-focus dt { font-family:var(--font-display); font-size:15px; font-weight:700; margin-bottom:4px; color:var(--ink); }
+    .home-focus dd { margin:0; font-size:13px; color:var(--ink-2); line-height:1.55; }
     .home-current > p,.home-card > p:not(.home-meta),.home-medal p:not(.home-meta),.home-assessment p:not(.home-meta) { color:var(--ink-2); line-height:1.7; font-size:15px; }
-    .home-current > p { margin-block:8px; }
+    .home-current > p { margin:0; }
     .home-status { display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--green); margin-right:5px; box-shadow:0 0 10px var(--green); }
-    .home-past,.home-academic-side { display:grid; gap:14px; }
+    .home-past,.home-academic-side { display:grid; grid-template-rows:repeat(2,1fr); gap:14px; min-width:0; }
+    .home-past .home-card,.home-academic-side .home-card { padding:clamp(18px,2.2vw,24px); gap:8px; }
+    .home-compact-head { display:flex; align-items:center; gap:12px; }
+    .home-compact-head > div { min-width:0; }
+    .home-compact-head h3 { font-size:clamp(17px,1.65vw,20px); margin-top:3px; }
+    .home-past .home-card > p,.home-academic-side .home-card > p { line-height:1.55; }
+    .home-past .home-text-link,.home-academic-side .home-text-link { min-height:44px; }
     .home-card { gap:9px; transition:border-color .25s,box-shadow .25s; }
     .home-card:hover,.home-current:hover,.home-medal:hover { border-color:#a78bfa70; }
     .home-card h3 { font-size:clamp(18px,1.8vw,21px); }
@@ -134,10 +148,13 @@
     .home-text-link:hover,.home-text-link:focus-visible { color:var(--ink); }
     .home-text-link span { transition:transform .25s; }
     .home-text-link:hover span { transform:translateX(4px); }
-    .home-medal { flex-direction:row; align-items:center; min-height:100%; gap:clamp(12px,2.5vw,30px); }
-    .home-medal-image { width:clamp(92px,13vw,160px); height:auto; object-fit:contain; flex:none; }
-    .home-medal h3 { font-size:clamp(24px,3vw,38px); margin:6px 0 10px; }
-    .home-grade { display:flex; flex-direction:column; margin:16px 0 6px; }
+    .home-medal { align-items:stretch; }
+    .home-medal-head { display:flex; align-items:center; gap:16px; }
+    .home-medal-head > div { min-width:0; }
+    .home-medal-image { width:clamp(68px,7vw,92px); height:auto; aspect-ratio:1; object-fit:contain; border-radius:50%; flex:none; border:1px solid var(--line); background:white; }
+    .home-medal h3 { font-size:clamp(24px,2.7vw,34px); margin:4px 0 0; text-wrap:pretty; }
+    .home-medal-degree { margin:0; }
+    .home-grade { display:flex; flex-direction:column; padding:16px; border:1px solid var(--line); border-radius:12px; background:rgba(255,255,255,.025); margin:0; }
     .home-grade strong { font-family:var(--font-display); font-size:clamp(26px,4vw,44px); line-height:1.1; color:var(--cyan); }
     .home-grade small { font-size:.45em; color:var(--ink-2); }
     .home-grade > span { color:var(--ink-2); font-size:13px; margin-top:6px; }
@@ -149,16 +166,19 @@
     .home-assessment .btn { flex:none; }
     .home-insights-grid[hidden],.home-insights-status[hidden] { display:none; }
     .home-insight { padding:0; overflow:hidden; }
-    .home-insight-cover { display:block; aspect-ratio:16/9; width:100%; object-fit:cover; border-bottom:1px solid var(--line); }
-    .home-insight-copy { display:flex; flex-direction:column; gap:10px; padding:22px; flex:1; }
+    .home-insight-cover { display:block; flex:0 0 auto; aspect-ratio:16/9; width:100%; height:auto; object-fit:cover; object-position:center; border-bottom:1px solid var(--line); }
+    .home-insight-copy { display:flex; flex-direction:column; gap:10px; padding:clamp(16px,2vw,22px); flex:1; min-width:0; }
+    .home-insight-copy h3 { overflow-wrap:anywhere; text-wrap:pretty; }
+    .home-insight-copy .home-meta { line-height:1.5; }
     .home-insight-copy h3 a { transition:color .2s; }
     .home-insight-copy h3 a:hover,.home-insight-copy h3 a:focus-visible { color:var(--cyan); }
     .home-insight-copy > p:not(.home-meta) { color:var(--ink-2); font-size:14px; line-height:1.65; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
     .home-insights-status { color:var(--ink-2); }
     @media(max-width:1000px){ .home-skills { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-    @media(max-width:800px){ .home-about-grid,.home-career,.home-academic { grid-template-columns:1fr; } .home-current,.home-medal { min-height:0; } .home-three { grid-template-columns:repeat(2,minmax(0,1fr)); } .home-three > :last-child:nth-child(odd) { grid-column:1/-1; } }
-    @media(max-width:640px){ .home-three,.home-skills { grid-template-columns:1fr; } .home-assessment { align-items:flex-start; flex-direction:column; } .home-assessment .btn { flex:none; } .home-medal { align-items:flex-start; } .home-profile-facts > div { font-size:13px; } .home-section-action { justify-content:flex-start; } }
-    @media(max-width:370px){ .home-medal { flex-direction:column; } .home-actions .btn,.home-section-action .btn { max-width:100%; white-space:normal; } }
+    @media(max-width:960px){ .home-career,.home-academic { grid-template-columns:minmax(0,1fr); } .home-past,.home-academic-side { grid-template-columns:repeat(2,minmax(0,1fr)); grid-template-rows:auto; } }
+    @media(max-width:800px){ .home-about-grid { grid-template-columns:minmax(0,1fr); } .home-three { grid-template-columns:repeat(2,minmax(0,1fr)); } .home-three > :last-child:nth-child(odd) { grid-column:1/-1; width:calc((100% - 20px)/2); justify-self:center; } }
+    @media(max-width:640px){ .home-three,.home-skills,.home-past,.home-academic-side { grid-template-columns:minmax(0,1fr); } .home-three > :last-child:nth-child(odd) { width:100%; } .home-assessment { align-items:flex-start; flex-direction:column; } .home-assessment .btn { flex:none; } .home-profile-facts > div { font-size:13px; } .home-section-action { justify-content:flex-start; } .home-focus { grid-template-columns:minmax(0,1fr); } .home-focus > div { padding:12px; } .home-medal-head { gap:12px; } .home-medal-image { width:64px; } }
+    @media(max-width:370px){ .home-actions .btn,.home-section-action .btn,.home-assessment .btn { max-width:100%; white-space:normal; } .home-role-top { gap:12px; } .home-role-top .home-logo { width:46px; height:46px; } }
     @media(prefers-reduced-motion:reduce){ .home-section *, .home-section *::before { transition:none!important; animation:none!important; } }
   </style>
 </head>
@@ -446,13 +466,18 @@
         <div class="home-career">
           <article class="home-current glass" data-reveal data-spot>
             <div class="home-role-top"><img class="home-logo" src="assets/images/elantis.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><p class="home-meta"><span class="home-status"></span> Current role · Oct 2026 – Present</p><h3>Growth Engineer at Elantis</h3><p class="home-meta">Full-time · San Jose, USA · Remote</p></div></div>
-            <p>Building high-performance web experiences, improving search discoverability, managing multi-cloud infrastructure and contributing to AI agent security initiatives.</p>
-            <div class="project-tags"><span class="tag">React &amp; Next.js</span><span class="tag">SEO / AEO / GEO</span><span class="tag">Cloud</span><span class="tag">AI Security</span></div>
+            <p>Building performant web applications while connecting engineering, digital growth and security.</p>
+            <dl class="home-focus">
+              <div><dt>Web development</dt><dd>React, Next.js, responsive UI/UX and deployments.</dd></div>
+              <div><dt>Search &amp; growth</dt><dd>SEO, AEO, GEO and analytics-led improvements.</dd></div>
+              <div><dt>Cloud engineering</dt><dd>GCP, AWS and Azure infrastructure, optimization and monitoring.</dd></div>
+              <div><dt>AI agent security</dt><dd>Research, security assessments and agentic security initiatives.</dd></div>
+            </dl>
             <a class="home-text-link" href="experience.html#work">Explore my work experience <span aria-hidden="true">→</span></a>
           </article>
           <div class="home-past">
-            <article class="home-card glass" data-reveal data-spot style="--rd:0ms"><img class="home-logo" src="assets/images/fireshark.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Oct 2025 – Oct 2026 · Full-time</p><h3>Software Developer · FireShark</h3><p>Secure full-stack systems, responsive UI/UX, databases and application security.</p><a class="home-text-link" href="experience.html#work">Role details <span aria-hidden="true">→</span></a></article>
-            <article class="home-card glass" data-reveal data-spot style="--rd:80ms"><img class="home-logo" src="assets/images/hexafusion.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">Jun 2024 – Sep 2025 · Full-time</p><h3>Software Developer · HexaFusion Technologies</h3><p>MERN applications, automated tests, database optimization and CI/CD workflows.</p><a class="home-text-link" href="experience.html#work">Role details <span aria-hidden="true">→</span></a></article>
+            <article class="home-card glass" data-reveal data-spot style="--rd:0ms"><div class="home-compact-head"><img class="home-logo" src="assets/images/fireshark.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><p class="home-meta">Oct 2025 – Oct 2026 · Full-time</p><h3>Software Developer · FireShark</h3></div></div><p>Secure full-stack systems, responsive UI/UX, databases and application security.</p><a class="home-text-link" href="experience.html#work">Role details <span aria-hidden="true">→</span></a></article>
+            <article class="home-card glass" data-reveal data-spot style="--rd:80ms"><div class="home-compact-head"><img class="home-logo" src="assets/images/hexafusion.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><p class="home-meta">Jun 2024 – Sep 2025 · Full-time</p><h3>Software Developer · HexaFusion</h3></div></div><p>MERN applications, automated tests, database optimization and CI/CD workflows.</p><a class="home-text-link" href="experience.html#work">Role details <span aria-hidden="true">→</span></a></article>
           </div>
         </div>
         <div class="home-section-action" data-reveal><a href="experience.html#work" class="btn btn-ghost" data-magnetic>View Work Experience <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
@@ -461,15 +486,17 @@
 <div class="section-head" data-reveal><p class="eyebrow">Academic foundations</p><h2 class="section-title">Learning with <span class="grad-text">purpose</span></h2><p class="section-sub">The academic foundations, credentials and milestones behind my engineering journey.</p></div>
         <div class="home-academic">
           <article class="home-medal glass" data-reveal data-spot>
-            <img class="home-medal-image" src="assets/images/silver.webp" alt="Silver medal" width="160" height="160" loading="lazy" decoding="async">
-            <div><p class="home-meta">IIIT Manipur · Batch of 2025</p><h3>Silver Medalist</h3><p>B.Tech in Electronics and Communication Engineering at Indian Institute of Information Technology Senapati, Manipur.</p>
-              <div class="home-grade"><strong>8.87 <small>/ 10</small></strong><span>CGPA · 2021–2025</span></div>
-              <a class="home-text-link" href="experience.html#education">View education <span aria-hidden="true">→</span></a>
+            <div class="home-medal-head">
+              <img class="home-medal-image" src="assets/images/silver.webp" alt="" width="160" height="160" loading="lazy" decoding="async">
+              <div><p class="home-meta">IIIT Manipur · Batch of 2025</p><h3>Silver Medalist</h3></div>
             </div>
+            <p class="home-medal-degree">B.Tech in Electronics and Communication Engineering at Indian Institute of Information Technology Senapati, Manipur.</p>
+            <div class="home-grade"><strong>8.87 <small>/ 10</small></strong><span>CGPA · 2021–2025</span></div>
+            <a class="home-text-link" href="experience.html#education">View education <span aria-hidden="true">→</span></a>
           </article>
           <div class="home-academic-side">
-            <article class="home-card glass" data-reveal data-spot style="--rd:0ms"><img class="home-logo" src="assets/images/gfg.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">GeeksforGeeks · Nov 2026</p><h3>Build with Codex</h3><p>Hands-on training and project development using OpenAI Codex.</p><a class="home-text-link" href="experience.html#certifications">Explore certifications <span aria-hidden="true">→</span></a></article>
-            <article class="home-card glass" data-reveal data-spot style="--rd:80ms"><img class="home-logo" src="assets/images/leetcode.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><p class="home-meta">LeetCode · Oct 2025</p><h3>500 Days of Coding</h3><p>A milestone in consistent problem-solving and coding practice.</p><a class="home-text-link" href="experience.html#achievements">Explore achievements <span aria-hidden="true">→</span></a></article>
+            <article class="home-card glass" data-reveal data-spot style="--rd:0ms"><div class="home-compact-head"><img class="home-logo" src="assets/images/gfg.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><p class="home-meta">GeeksforGeeks · Nov 2026</p><h3>Build with Codex</h3></div></div><p>Hands-on training and project development using OpenAI Codex.</p><a class="home-text-link" href="experience.html#certifications">Explore certifications <span aria-hidden="true">→</span></a></article>
+            <article class="home-card glass" data-reveal data-spot style="--rd:80ms"><div class="home-compact-head"><img class="home-logo" src="assets/images/leetcode.webp" alt="" width="56" height="56" loading="lazy" decoding="async"><div><p class="home-meta">LeetCode · Oct 2025</p><h3>500 Days of Coding</h3></div></div><p>A milestone in consistent problem-solving and coding practice.</p><a class="home-text-link" href="experience.html#achievements">Explore achievements <span aria-hidden="true">→</span></a></article>
           </div>
         </div>
     </div></section>
@@ -730,7 +757,7 @@
 <div class="section-head" data-reveal><p class="eyebrow">Latest insights</p><h2 class="section-title">Ideas worth <span class="grad-text">exploring</span></h2><p class="section-sub">Source-backed stories and explainers on technology, finance, global developments, careers and more.</p></div>
         <div id="home-insights-grid" class="home-three home-insights-grid" hidden></div>
         <p id="home-insights-status" class="home-insights-status" role="status" aria-live="polite">Explore the latest articles in Insights.</p>
-        <div class="home-section-action" data-reveal><a href="/blogs/" class="btn btn-primary" data-magnetic>View All Insights <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a><a href="/blogs/feed.xml" class="btn btn-ghost" data-magnetic>RSS Feed <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
+        <div class="home-section-action" data-reveal><a href="/blogs/" class="btn btn-primary" data-magnetic>View All Insights <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div>
     </div></section>
     <section class="section" style="padding-top: 0">
       <div class="container">
