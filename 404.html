@@ -2,13 +2,248 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
+<meta name="robots" content="noindex,follow">
+<meta name="theme-color" content="#05060b">
 <title>Page not found | Tanishq Singh</title>
 <link rel="stylesheet" href="/styles.css">
 <link rel="icon" href="/assets/images/logo.webp">
+<style>.error-shell{max-width:var(--container);margin:auto;padding:calc(var(--header-h) + 48px) var(--gutter) 40px;min-height:55vh}
+.not-found{min-height:clamp(300px,47vh,490px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px 0 36px}
+.not-found .error-code{font-family:var(--font-display);font-size:clamp(108px,19vw,200px);line-height:.95;font-weight:700;letter-spacing:-.075em;margin:0 0 22px;padding-right:.075em}
+.not-found h1{font-family:var(--font-display);font-size:clamp(30px,5vw,48px);line-height:1.15;letter-spacing:-.04em;margin:0 0 14px;max-width:100%}
+.not-found .error-copy{color:var(--ink-2);font-size:clamp(15px,2vw,18px);max-width:42ch;margin:0 auto}
+.error-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}
+.error-actions .btn{min-height:44px;max-width:100%;white-space:normal}
+@media(max-width:420px){.error-actions{flex-direction:column;align-items:stretch;width:min(100%,280px)}.not-found{padding-bottom:24px}}
+</style>
 </head><body>
-<main class="container" style="padding-block:18vh">
-<h1 class="page-title">Page not found</h1>
-<p>The link may have changed. Try the homepage or browse the latest articles.</p>
-<p style="margin-top:2rem"><a class="btn" href="/">Home</a> <a class="btn" href="/blogs/">Insights</a></p>
-</main></body></html>
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="cursor-dot" aria-hidden="true"></div>
+  <div class="cursor-ring" aria-hidden="true"><span class="cursor-label"></span></div>
+
+  <div class="scroll-progress" aria-hidden="true"><i></i></div>
+
+  <div class="aurora" aria-hidden="true">
+    <div class="aurora-blob b1"></div>
+    <div class="aurora-blob b2"></div>
+    <div class="aurora-blob b3"></div>
+  </div>
+  <div class="grid-overlay" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="nav-shell">
+      <a href="/" class="brand" aria-label="Tanishq Singh — Home">
+        <span class="brand-mark"><img width="500" height="500" src="/assets/images/logo.webp" alt="Tanishq Singh logo" /></span>
+        <span class="brand-name">Tanishq&nbsp;<em>Singh</em></span>
+      </a>
+
+      <nav class="nav-desktop" aria-label="Primary">
+        <a href="/" class="nav-link">Home</a>
+
+        <div class="nav-drop">
+          <a href="/about.html" class="nav-link nav-parent">About</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="About submenu" aria-expanded="false" aria-controls="nav-about"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-about">
+            <a href="/about.html#bio"><i></i>About Me</a>
+            <a href="/about.html#coding"><i></i>Coding Profile</a>
+            <a href="/about.html#download"><i></i>Download CV</a>
+          </div>
+        </div>
+
+        <div class="nav-drop">
+          <a href="/experience.html" class="nav-link nav-parent">Experience</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="Experience submenu" aria-expanded="false" aria-controls="nav-experience"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-experience">
+            <a href="/experience.html#work"><i></i>Work Experience</a>
+            <a href="/experience.html#education"><i></i>Education</a>
+            <a href="/experience.html#certifications"><i></i>Certifications</a>
+            <a href="/experience.html#achievements"><i></i>Achievements</a>
+            <a href="/experience.html#skills"><i></i>Skills</a>
+          </div>
+        </div>
+
+        <div class="nav-drop">
+          <a href="/projects.html" class="nav-link nav-parent">Projects</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="Projects submenu" aria-expanded="false" aria-controls="nav-projects"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-projects">
+            <a href="/projects.html#personal"><i></i>Personal Projects</a>
+            <a href="/projects.html#research"><i></i>Research Works</a>
+            <a href="/projects.html#opensource"><i></i>Open Source</a>
+          </div>
+        </div>
+
+        <div class="nav-drop">
+          <a href="/services.html" class="nav-link nav-parent">Services</a>
+          <button type="button" class="drop-toggle nav-arrow" aria-label="Services submenu" aria-expanded="false" aria-controls="nav-services"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+          <div class="drop-panel" id="nav-services">
+            <a href="/services.html#products"><i></i>Products</a>
+            <a href="/services.html#consultancy"><i></i>Consultancy</a>
+            <a href="/services.html#more"><i></i>More<span class="sr-only"> services</span></a>
+          </div>
+        </div>
+        <a href="/blogs/" class="nav-link">Insights</a>
+        <a href="/contact.html" class="nav-link">Contact Me</a>
+      </nav>
+
+      <div class="nav-side">
+        <button class="cmdk-btn" aria-label="Open quick navigation">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+          Quick Nav <span class="kbd">⌘K</span>
+        </button>
+        <button class="burger" aria-controls="mobileDrawer" aria-label="Toggle menu" aria-expanded="false">
+          <span></span><span></span><span></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="mobile-drawer" id="mobileDrawer">
+    <div class="drawer-inner">
+      <a href="/" class="m-link">Home</a>
+
+      <div class="m-group">
+        <div class="m-group-row">
+          <a href="/about.html" class="m-link">About</a>
+          <button type="button" class="m-toggle" aria-label="About submenu" aria-expanded="false" aria-controls="mobile-about"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-about"><div>
+          <a href="/about.html#bio">About Me</a>
+          <a href="/about.html#coding">Coding Profile</a>
+          <a href="/about.html#download">Download CV</a>
+        </div></div>
+      </div>
+
+      <div class="m-group">
+        <div class="m-group-row">
+          <a href="/experience.html" class="m-link">Experience</a>
+          <button type="button" class="m-toggle" aria-label="Experience submenu" aria-expanded="false" aria-controls="mobile-experience"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-experience"><div>
+          <a href="/experience.html#work">Work Experience</a>
+          <a href="/experience.html#education">Education</a>
+          <a href="/experience.html#certifications">Certifications</a>
+          <a href="/experience.html#achievements">Achievements</a>
+          <a href="/experience.html#skills">Skills</a>
+        </div></div>
+      </div>
+
+      <div class="m-group">
+        <div class="m-group-row">
+          <a href="/projects.html" class="m-link">Projects</a>
+          <button type="button" class="m-toggle" aria-label="Projects submenu" aria-expanded="false" aria-controls="mobile-projects"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-projects"><div>
+          <a href="/projects.html#personal">Personal Projects</a>
+          <a href="/projects.html#research">Research Works</a>
+          <a href="/projects.html#opensource">Open Source</a>
+        </div></div>
+      </div>
+
+      <div class="m-group">
+        <div class="m-group-row">
+          <a href="/services.html" class="m-link">Services</a>
+          <button type="button" class="m-toggle" aria-label="Services submenu" aria-expanded="false" aria-controls="mobile-services"><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></button>
+        </div>
+        <div class="m-panel" id="mobile-services"><div>
+          <a href="/services.html#products">Products</a>
+          <a href="/services.html#consultancy">Consultancy</a>
+          <a href="/services.html#more">More<span class="sr-only"> services</span></a>
+        </div></div>
+      </div>
+      <a href="/blogs/" class="m-link">Insights</a>
+      <a href="/contact.html" class="m-link">Contact Me</a>
+
+      <div class="drawer-cta">
+        <a href="/projects.html" class="btn btn-primary">View My Work</a>
+        <a href="/contact.html" class="btn btn-ghost">Get in Touch</a>
+      </div>
+      <p class="drawer-meta">VARANASI, IN — UTC+5:30</p>
+    </div>
+  </div>
+
+  <div class="cmdk" role="dialog" aria-modal="true" aria-label="Quick navigation">
+    <div class="cmdk-panel">
+      <div class="cmdk-row">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        <input class="cmdk-input" type="text" placeholder="Jump to a page or section…" aria-label="Search site" />
+        <span class="kbd">ESC</span>
+      </div>
+      <div class="cmdk-list" role="listbox"></div>
+      <div class="cmdk-foot"><span><b>↑</b><b>↓</b> navigate</span><span><b>↵</b> open</span><span><b>esc</b> close</span></div>
+    </div>
+  </div>
+
+  
+<main id="main" class="error-shell"><section class="not-found" aria-labelledby="error-title"><p class="error-code grad-text" aria-hidden="true">404</p><h1 id="error-title">Page not found</h1><p class="error-copy">The page you are looking for may have moved or no longer exists.</p><div class="error-actions"><a class="btn btn-primary" href="/">Back to Home</a><a class="btn btn-ghost" href="/blogs/">Explore Insights</a></div></section></main>
+<footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a href="/" class="brand">
+            <span class="brand-mark"><img width="500" height="500" src="/assets/images/logo.webp" alt="Tanishq Singh logo" /></span>
+            <span class="brand-name">Tanishq&nbsp;<em>Singh</em></span>
+          </a>
+          <p>Software Developer building scalable, user-centric applications with modern web technologies.</p>
+        </div>
+
+        <div class="footer-col">
+          <h4 aria-level="2">About</h4>
+          <ul>
+            <li><a href="/">Home</a></li>
+            <li><a href="/about.html#bio">About Me</a></li>
+            <li><a href="/experience.html#work">Experience</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4 aria-level="2">Explore More</h4>
+          <ul>
+            <li><a href="/projects.html#personal">Projects</a></li>
+            <li><a href="/services.html#products">Services</a></li>
+            <li><a href="/blogs/">Insights</a></li>
+            <li><a href="/contact.html">Contact Me</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h4 aria-level="2">Registered Address</h4>
+          <address>
+            Sa 6/186 NL1,<br />
+            Sri Nagar Colony, Pahariya,<br />
+            Varanasi, UP - 221007, IN
+          </address>
+        </div>
+
+        <div class="footer-col">
+          <h4 aria-level="2">Connect</h4>
+          <div class="footer-social">
+            <a href="https://www.linkedin.com/in/tanishq-singh-/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" title="LinkedIn"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16"><path d="M0 1.146C0 .513.526 0 1.175 0h13.65C15.474 0 16 .513 16 1.146v13.708c0 .633-.526 1.146-1.175 1.146H1.175C.526 16 0 15.487 0 14.854zm4.943 12.248V6.169H2.542v7.225zm-1.2-8.212c.837 0 1.358-.554 1.358-1.248-.015-.709-.52-1.248-1.342-1.248S2.4 3.226 2.4 3.934c0 .694.521 1.248 1.327 1.248zm4.908 8.212V9.359c0-.216.016-.432.08-.586.173-.431.568-.878 1.232-.878.869 0 1.216.662 1.216 1.634v3.865h2.401V9.25c0-2.22-1.184-3.252-2.764-3.252-1.274 0-1.845.7-2.165 1.193v.025h-.016l.016-.025V6.169h-2.4c.03.678 0 7.225 0 7.225z"/></svg></a>
+            <a href="https://www.instagram.com/tanishqsingh.in/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16"><path d="M8 0C5.829 0 5.556.01 4.703.048 3.85.088 3.269.222 2.76.42a3.9 3.9 0 0 0-1.417.923A3.9 3.9 0 0 0 .42 2.76C.222 3.268.087 3.85.048 4.7.01 5.555 0 5.827 0 8.001c0 2.172.01 2.444.048 3.297.04.852.174 1.433.372 1.942.205.526.478.972.923 1.417.444.445.89.719 1.416.923.51.198 1.09.333 1.942.372C5.555 15.99 5.827 16 8 16s2.444-.01 3.298-.048c.851-.04 1.434-.174 1.943-.372a3.9 3.9 0 0 0 1.416-.923c.445-.445.718-.891.923-1.417.197-.509.332-1.09.372-1.942C15.99 10.445 16 10.173 16 8s-.01-2.445-.048-3.299c-.04-.851-.175-1.433-.372-1.941a3.9 3.9 0 0 0-.923-1.417A3.9 3.9 0 0 0 13.24.42c-.51-.198-1.092-.333-1.943-.372C10.443.01 10.172 0 7.998 0zm-.717 1.442h.718c2.136 0 2.389.007 3.232.046.78.035 1.204.166 1.486.275.373.145.64.319.92.599s.453.546.598.92c.11.281.24.705.275 1.485.039.843.047 1.096.047 3.231s-.008 2.389-.047 3.232c-.035.78-.166 1.203-.275 1.485a2.5 2.5 0 0 1-.599.919c-.28.28-.546.453-.92.598-.28.11-.704.24-1.485.276-.843.038-1.096.047-3.232.047s-2.39-.009-3.233-.047c-.78-.036-1.203-.166-1.485-.276a2.5 2.5 0 0 1-.92-.598 2.5 2.5 0 0 1-.6-.92c-.109-.281-.24-.705-.275-1.485-.038-.843-.046-1.096-.046-3.233s.008-2.388.046-3.231c.036-.78.166-1.204.276-1.486.145-.373.319-.64.599-.92s.546-.453.92-.598c.282-.11.705-.24 1.485-.276.738-.034 1.024-.044 2.515-.045zm4.988 1.328a.96.96 0 1 0 0 1.92.96.96 0 0 0 0-1.92m-4.27 1.122a4.109 4.109 0 1 0 0 8.217 4.109 4.109 0 0 0 0-8.217m0 1.441a2.667 2.667 0 1 1 0 5.334 2.667 2.667 0 0 1 0-5.334"/></svg></a>
+            <a href="https://facebook.com/tanishqsingh.in/" target="_blank" rel="noopener noreferrer" aria-label="Facebook" title="Facebook"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16"><path d="M16 8.049c0-4.446-3.582-8.05-8-8.05C3.58 0-.002 3.603-.002 8.05c0 4.017 2.926 7.347 6.75 7.951v-5.625h-2.03V8.05H6.75V6.275c0-2.017 1.195-3.131 3.022-3.131.876 0 1.791.157 1.791.157v1.98h-1.009c-.993 0-1.303.621-1.303 1.258v1.51h2.218l-.354 2.326H9.25V16c3.824-.604 6.75-3.934 6.75-7.951"/></svg></a>
+            <a href="https://x.com/tanishqsingh_/" target="_blank" rel="noopener noreferrer" aria-label="X" title="X"><svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="currentColor" viewBox="0 0 16 16"><path d="M12.6.75h2.454l-5.36 6.142L16 15.25h-4.937l-3.867-5.07-4.425 5.07H.316l5.733-6.57L0 .75h5.063l3.495 4.633L12.601.75Zm-.86 13.028h1.36L4.323 2.145H2.865z"/></svg></a>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-giant" aria-hidden="true">
+        <div class="g-track"><span>TANISHQ SINGH</span><img width="500" height="500" class="g-logo" src="/assets/images/logo.webp" alt="" loading="lazy" /><span>SOFTWARE DEVELOPER</span><img width="500" height="500" class="g-logo" src="/assets/images/logo.webp" alt="" loading="lazy" /><span>TANISHQ SINGH</span><img width="500" height="500" class="g-logo" src="/assets/images/logo.webp" alt="" loading="lazy" /><span>SOFTWARE DEVELOPER</span><img width="500" height="500" class="g-logo" src="/assets/images/logo.webp" alt="" loading="lazy" /></div>
+        <div class="g-track"><span>TANISHQ SINGH</span><img width="500" height="500" class="g-logo" src="/assets/images/logo.webp" alt="" loading="lazy" /><span>SOFTWARE DEVELOPER</span><img width="500" height="500" class="g-logo" src="/assets/images/logo.webp" alt="" loading="lazy" /><span>TANISHQ SINGH</span><img width="500" height="500" class="g-logo" src="/assets/images/logo.webp" alt="" loading="lazy" /><span>SOFTWARE DEVELOPER</span><img width="500" height="500" class="g-logo" src="/assets/images/logo.webp" alt="" loading="lazy" /></div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>&copy; <span id="year"></span> Tanishq Singh. All rights reserved.</p>
+        <div class="footer-links">
+          <a href="/assets/pdfs/privacy-policy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a>
+          <span class="sep">|</span>
+          <a href="/assets/pdfs/terms-of-service.html" target="_blank" rel="noopener noreferrer">Terms of Service</a>
+          <span class="sep">|</span>
+          <a href="/blogs/editorial/">Editorial Policy</a>
+        </div>
+      </div>
+    </div>
+  </footer><button class="to-top" aria-label="Back to top">
+    <svg class="ring" viewBox="0 0 56 56"><circle cx="28" cy="28" r="26"></circle></svg>
+    <svg class="arrow" viewBox="0 0 24 24" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+  </button>
+<script src="/script.js"></script>
+</body></html>

@@ -476,3 +476,18 @@ test("quota failure stops the entire generation attempt and never approves a dra
  assert.equal(db.prepare("SELECT count(*) n FROM attempts").get().n,1);
  assert.equal(db.prepare("SELECT count(*) n FROM articles").get().n,0);
 });
+
+ test("missing blog routes retain 404, noindex and branded recovery controls",async()=>{
+ const env={BLOG:{get:async()=>null}};
+ for(const path of ["/blogs/anything","/blogs/random/","/blogs/articles/missing/"]){
+  const r=await worker.fetch(new Request("https://tanishqsingh.in"+path),env);
+  assert.equal(r.status,404);const html=await r.text();
+  assert.match(html,/<meta name="robots" content="noindex,follow">/);
+  assert.match(html,/<p class="error-code grad-text" aria-hidden="true">404<\/p>/);
+  assert.match(html,/<h1 id="error-title">Blog not found<\/h1>/);
+  assert.match(html,/<a class="btn btn-primary" href="\/blogs\/">Return to Insights<\/a>/);
+  assert.match(html,/<a class="btn btn-ghost" href="\/">Back to Home<\/a>/);
+  assert.match(html,/class="site-header"/);assert.match(html,/class="site-footer"/);
+  assert.match(html,/href="#main">Skip to content/);
+ }
+});
