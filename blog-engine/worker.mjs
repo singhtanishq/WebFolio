@@ -473,7 +473,7 @@ async function status(env,includeSources=true){
  const ready={n:inventory.n},approved=ready;
  const total=await sql(env,"SELECT count(*) AS n FROM articles WHERE published IS NOT NULL").first();
  const used=includeSources?await rows(env,"SELECT source_urls,title,topic,kind FROM articles ORDER BY CASE WHEN kind='retired' THEN 1 ELSE 0 END,created DESC LIMIT 1200"):[];
- const failed=includeSources?await rows(env,"SELECT title,source_urls FROM rejected_drafts WHERE rejected_at>=? ORDER BY rejected_at DESC LIMIT 40",new Date(Date.now()-12*3600000).toISOString()):[];
+ const failed=includeSources?await rows(env,"SELECT title,source_urls FROM rejected_drafts WHERE rejected_at>=? AND reason NOT LIKE '4006:%' AND reason NOT LIKE '5028:%' ORDER BY rejected_at DESC LIMIT 40",new Date(Date.now()-12*3600000).toISOString()):[];
  const attempts=await sql(env,"SELECT count(*) AS n FROM attempts WHERE day=?",new Date().toISOString().slice(0,10)).first();
  const cursor=await sql(env,"SELECT value FROM scheduler_state WHERE name='next_slot'").first();
  const ai=await aiState(env);
@@ -481,7 +481,7 @@ async function status(env,includeSources=true){
 }
 // Retired/unavailable model IDs may fall back to another currently supported
 // free-tier model. Rate, quota, auth and billing errors never trigger extra calls.
-export function missingModel(error){return /model[^\n]{0,100}(?:not found|not supported|retired|deprecated|does not exist|unavailable permanently)|unknown model/i.test(String(error?.message||error))&&!/rate limit|quota|billing|payment|unauthorized|forbidden|429/i.test(String(error?.message||error));}
+export function missingModel(error){return /model[^\n]{0,100}(?:not found|not supported|retired|deprecated|does not exist|unavailable permanently)|unknown model|\b5028:\s+@cf\/[^\s]+\s+was deprecated/i.test(String(error?.message||error))&&!/rate limit|quota|billing|payment|unauthorized|forbidden|429/i.test(String(error?.message||error));}
 // A quota/auth/billing response is not a malformed draft. Stop the entire
 // generation attempt instead of spending more calls on format or length repair.
 export function terminalModelError(error){
@@ -494,7 +494,8 @@ export function terminalModelError(error){
 const AI_LIMIT=9000, TEXT_WINDOW=2500;
 const AI_RATES={
  "@cf/meta/llama-3.3-70b-instruct-fp8-fast":[26668,204805],
- "@cf/meta/llama-3.1-8b-instruct-fp8":[13778,26128],
+ // Conservative published FP8 rate for the fast variant; actual token counts reconcile the reservation.
+ "@cf/meta/llama-3.1-8b-instruct-fp8-fast":[13778,26128],
  "@cf/openai/gpt-oss-20b":[18182,27273],
  "@cf/openai/gpt-oss-120b":[31818,68182]
 };
@@ -548,7 +549,7 @@ async function modelText(env,prompt,model,max_tokens=1700){
  if(typeof val!=="string")throw Error("Unusable AI response");
  return val.trim();
 }
-const SMALL="@cf/meta/llama-3.1-8b-instruct-fp8";
+const SMALL="@cf/meta/llama-3.1-8b-instruct-fp8-fast";
 const ECONOMY="@cf/openai/gpt-oss-20b";
 const WRITER="@cf/openai/gpt-oss-120b";
 function proseOnly(value){
@@ -770,7 +771,7 @@ async function generate(env,input){
  const state=await status(env,false), lane=await discoveryState(env);
  if((!input.revise&&(state.ready>=lane.discoveryLimit||(!lane.discoveryRemaining&&state.evergreenReady>=TARGET)))||state.attemptsAvailable<=0)return {prepared:false,reason:"Inventory target or daily attempt cap reached"};
  const topic=(input.topic||sources[0].title).trim().slice(0,180),key=sources[0].url+"#"+slugify(topic);
- if(!input.revise&&await sql(env,"SELECT slug FROM articles WHERE topic=? UNION ALL SELECT slug FROM rejected_drafts WHERE topic=? AND rejected_at>=? LIMIT 1",key,key,new Date(Date.now()-12*3600000).toISOString()).first())return {prepared:false,reason:"Topic already used"};
+ if(!input.revise&&await sql(env,"SELECT slug FROM articles WHERE topic=? UNION ALL SELECT slug FROM rejected_drafts WHERE topic=? AND rejected_at>=? AND reason NOT LIKE '4006:%' AND reason NOT LIKE '5028:%' LIMIT 1",key,key,new Date(Date.now()-12*3600000).toISOString()).first())return {prepared:false,reason:"Topic already used"};
  const now=new Date().toISOString(),discoverySlot=slot(),id=!input.revise&&lane.discoveryRemaining?"discover:"+discoverySlot+":"+(2-lane.discoveryRemaining):crypto.randomUUID(),d=now.slice(0,10);
  const claim=await sql(env,"INSERT OR IGNORE INTO attempts(id,day) SELECT ?,? WHERE (SELECT count(*) FROM attempts WHERE day=?)<? RETURNING id",id,d,d,pacedAllowance()).first();if(!claim)throw Error("Daily attempt cap");
  const evidence=JSON.stringify(sources);
@@ -1287,7 +1288,7 @@ async function prepareDirect(env,date,fetcher=fetch){
  }catch(e){
   const reason=String(e.message).slice(0,250);
   try{await sql(env,"INSERT INTO editorial_log(created,kind,detail) VALUES(?,?,?)",new Date().toISOString(),"cron-fill",reason.slice(0,200)).run();
-   if(doc&&!terminalModelError(e))await sql(env,"INSERT OR REPLACE INTO rejected_drafts VALUES(?,?,?,?,?,?,?)","rejected-"+slugify(doc.title),doc.title,doc.url+"#"+slugify(doc.title),JSON.stringify([doc.url]),"{}",new Date().toISOString(),reason.slice(0,200)).run();
+   if(doc&&!terminalModelError(e)&&!missingModel(e))await sql(env,"INSERT OR REPLACE INTO rejected_drafts VALUES(?,?,?,?,?,?,?)","rejected-"+slugify(doc.title),doc.title,doc.url+"#"+slugify(doc.title),JSON.stringify([doc.url]),"{}",new Date().toISOString(),reason.slice(0,200)).run();
   }catch{}
   return {prepared:false,reason};
  }
@@ -1351,7 +1352,7 @@ export default {async scheduled(controller,env){
  if(p.endsWith("/data"))return json({prepared:false,reason:"manual-analysis-only"});
  if(p.endsWith("/fill")||p.endsWith("/prepare")||p.endsWith("/replenish")){
   try{return json(await generate(env,data));}catch(e){
-   const source=data.sources?.[0];if(!terminalModelError(e)&&source&&safeURL(source.url)&&typeof source.title==="string"){
+   const source=data.sources?.[0];if(!terminalModelError(e)&&!missingModel(e)&&source&&safeURL(source.url)&&typeof source.title==="string"){
     const topic=(data.topic||source.title).trim().slice(0,180),key=source.url+"#"+slugify(topic);
     await sql(env,"INSERT OR REPLACE INTO rejected_drafts VALUES(?,?,?,?,?,?,?)","rejected-"+slugify(topic).slice(0,90),source.title,key,JSON.stringify(data.sources.map(x=>x.url).filter(safeURL)),"{}",new Date().toISOString(),String(e.message).slice(0,200)).run();
    }

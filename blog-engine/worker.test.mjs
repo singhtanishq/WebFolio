@@ -451,6 +451,8 @@ test("model failover never retries authorization, quota or billing errors",async
  assert.equal(missingModel(new Error("Model not found due to quota exceeded")),false);
  assert.equal(missingModel(new Error("429 rate limit")),false);
  assert.equal(missingModel(new Error("model unavailable")),false);
+ assert.equal(missingModel(new Error("5028: @cf/meta/llama-3.1-8b-instruct-fp8 was deprecated on 2026-11-20")),true);
+ assert.equal(missingModel(new Error("4006: daily free allocation exhausted")),false);
 });
 
 test("truncated structured drafts retain only finished, explicitly cited sections",async()=>{
