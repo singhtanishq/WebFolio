@@ -505,7 +505,7 @@ export function neuronCost(model,inputTokens,outputTokens){
 }
 const aiDay=now=>now.toISOString().slice(0,10);
 export function aiWindow(now=new Date()){return TEXT_WINDOW*(1+Math.floor(now.getUTCHours()/8));}
-const providerQuota=e=>/\b4006\b|daily free allocation|quota exhausted|neuron.limit/i.test(String(e?.message||e));
+const providerQuota=e=>/\b(?:4006|3036)\b|daily free allocation|quota exhausted|neuron.limit/i.test(String(e?.message||e));
 async function aiState(env,now=new Date()){
  const d=aiDay(now);
  const entries=await rows(env,"SELECT name,value FROM scheduler_state WHERE name IN (?,?)","ai-neurons:"+d,"ai-block:"+d);
@@ -783,26 +783,19 @@ async function generate(env,input){
  const brief=evidenceBrief(sources,topic);
  const assignmentText=await modelText(env,"Write eight distinct, concrete section assignments for one feature about "+topic+". One per line. Each must identify a different fact, reader question or practical implication supported by the evidence. Include a precise source-grounded fact and its source ID in each assignment; do not invent anything or assign unsupported subtopics. Avoid generic summaries, repeated points, and technical data-processing notes. For consumer, finance and news subjects use ordinary-reader language. Evidence: "+brief,SMALL,650);
  const angles=assignmentText.split(/\n+/).map(x=>x.replace(/^\s*(?:[-*]|\d+[.)])\s*/,"").trim()).filter(x=>x.length>20&&!/^(?:here|below|sure|outline|assignment)/i.test(x)).slice(0,8);
- const defaults=["Lead with a precise answer to the main reader question.","Explain the most important factual distinction.","Explain the dated context or circumstances behind the subject.","Describe a concrete practical implication, clearly separating example from fact.","Explain one useful comparison that the evidence actually supports.","Report an important limitation or exception with a specific example.","Explain what is known and what the sources cannot establish.","Answer a remaining reader question, avoid recapping the article."];
+ if(angles.length<6)throw Error("Insufficient evidence-backed section assignments");
  let sections=[];
- try{
-  const draft=await modelText(env,instruction.replace("Each paragraph must end in its supporting IDs, from the allowed list.","Use source IDs only in the sources array, never in the text field.")+" Write one complete 1,700–2,000 word original feature about "+topic+". Return only a JSON object with key sections, an array of 6–9 objects each with heading and paragraphs; each paragraph is an object with text and sources (array of source IDs). Each section has three paragraphs of 90–120 words. Use only supported facts, clearly marked illustrative examples and evidence-based interpretation. Do not add outside facts. No markdown, API documentation or filler. Evidence: "+brief,WRITER,6500);
-  sections=structuredDraftSections(draft,sources.map(x=>x.id));
-  const overlap=sourceOverlapCheck(sources);
-  sections=pruneRepetition(sections.map(s=>({...s,paragraphs:s.paragraphs.filter(p=>!overlap(p.text)&&!unsupportedQuantities(p,sources))}))).filter(s=>s.paragraphs.length);
- }catch(e){if(terminalModelError(e))throw e;console.warn("Long-form writer deferred: "+String(e.message).slice(0,100));}
  const written=()=>sections.flatMap(s=>s.paragraphs).reduce((n,p)=>n+countWords(p.text),0);
  const overlaps=sourceOverlapCheck(sources);
- for(let i=0;i<8&&written()<1700;i++){
-  const focus=angles[i]||defaults[i%defaults.length];
+ for(let i=0;i<angles.length&&written()<1700;i++){
+  const focus=angles[i];
   const prompt=instruction.replace("Each paragraph must end in its supporting IDs, from the allowed list.","Use source IDs only in the sources array, never in the text field.")+"Topic: "+topic+". Focus: "+focus+" Return a JSON object with keys heading and paragraphs. Each paragraphs item has text and sources (an array of exact source IDs). Write one specific heading and THREE original paragraphs of 95–125 words each. Do not write a title, bullets, recap or source names outside the assigned citations. Aim for 300–360 words of useful original content in this section. Do not repeat these previously covered ideas: "+JSON.stringify(sections.map(s=>[s.heading,...s.paragraphs.map(p=>p.text.slice(0,85))]))+". Evidence: "+brief;
   try{
    const part=await parseGeneratedPart(env,prompt,WRITER,sources,evergreen,1600);
    sections=pruneRepetition([...sections,...part.map(s=>({...s,paragraphs:s.paragraphs.filter(p=>!overlaps(p.text)&&!productionResidue.test(p.text)&&!unsupportedQuantities(p,sources))}))]).filter(s=>s.paragraphs.length);
   }catch(e){if(terminalModelError(e))throw e;console.warn("Editorial section retry "+i+": "+String(e.message).slice(0,100));}
  }
- const writingEvidence=brief;
- function normalize(){
+  function normalize(){
  const seen=new Set();sections=pruneRepetition(sections).map(s=>({...s,paragraphs:s.paragraphs.flatMap(p=>{
  const text=p.text.trim();if(text.length<80||overlaps(text)||unsupportedQuantities(p,sources)||seen.has(text.toLowerCase()))return [];seen.add(text.toLowerCase());
  if(countWords(text)<=145&&text.length<=1800)return [{...p,text}];
@@ -813,10 +806,6 @@ async function generate(env,input){
  normalize();
  console.log(JSON.stringify({event:"draft-assembly",sections:sections.length,words:written()}));
  const words=()=>sections.flatMap(s=>s.paragraphs).reduce((n,p)=>n+countWords(p.text),0);
- for(let round=0;words()<1500&&round<2;round++){
-  const prompt=instruction+"Subject: "+topic+". Identify a concrete reader question the existing sections have not answered. Write one specific ## heading and three distinct paragraphs of 90–110 words, each supported by explicit source IDs. Avoid earlier material: "+JSON.stringify(sections.map(s=>[s.heading,...s.paragraphs.map(p=>p.text.slice(0,85))]))+". Evidence: "+writingEvidence;
-  try{sections.push(...await parseGeneratedPart(env,prompt,model,sources,evergreen,950));normalize();}catch(e){if(terminalModelError(e))throw e;}
- }
  sections=consolidateSections(sections);
  while(words()>2500&&sections.length>3){const last=sections[sections.length-1];if(last.paragraphs.length>1)last.paragraphs.pop();else sections.pop();}
  while(sections.length>15){
