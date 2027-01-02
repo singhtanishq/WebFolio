@@ -628,6 +628,8 @@ def automate():
     available=state.get("attemptsAvailable",state.get("attemptsRemaining",0))
     summary(f"Generation budget: {available} available in current UTC window; "
             f"{state.get('attemptsRemaining', available)} remaining today; discovery lane {fresh}")
+    if "aiNeuronEstimate" in state:
+        summary(f"Shared AI neuron estimate: {state['aiNeuronEstimate']}; text-window remainder: {state['aiNeuronRemaining']}; provider quota blocked: {state['aiQuotaBlocked']}; UTC reset: {state['aiQuotaReset']}")
     if ready<state.get("discoveryLimit",target) and available>0 and (fresh or durable<target):
         # A sub-day reserve is an emergency: prioritize durable reader guides.
         # Resume the alternating news lane once one day is secured.
@@ -639,7 +641,7 @@ def automate():
                 if updated.get("discoveryRemaining")==1 and updated.get("attemptsAvailable",updated.get("attemptsRemaining",0))>0:
                     attempt_ai(updated,prefer_news=False)
     elif available<=0 and durable<target:
-        summary("::warning::Generation explicitly deferred: UTC attempt allowance exhausted; no additional AI calls made.")
+        summary("::warning::Generation explicitly deferred: "+("provider neuron quota blocked until "+str(state.get("aiQuotaReset")) if state.get("aiQuotaBlocked") else "UTC attempt or neuron-window allowance exhausted")+"; no additional AI calls made.")
     if covered<9:
         summary("::warning::Covered evergreen inventory low: scheduled discovery and covers will retry.")
     # Monitoring must not compete with filling the reserve for scarce AI

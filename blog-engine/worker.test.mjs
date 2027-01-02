@@ -377,7 +377,7 @@ test("bounded reader-first section generation reaches long-form approval and pub
   if(prompt.includes("Act as a skeptical fact checker"))return {response:++reviews===1?"FAIL P1,P4\nFixture: unsupported paragraphs":"PASS"};
   if(prompt.includes("Correct every identified paragraph"))return {response:"[]"};
   const n=++calls;
-  return {response:"## A distinct reader question "+n+"\n"+Array.from({length:3},(_,j)=>Array.from({length:92},(_,k)=>"distinct"+n+"x"+j+"y"+k).join(" ")+" [S1]").join("\n")};
+  return {usage:{prompt_tokens:1000,completion_tokens:500},response:"## A distinct reader question "+n+"\n"+Array.from({length:3},(_,j)=>Array.from({length:92},(_,k)=>"distinct"+n+"x"+j+"y"+k).join(" ")+" [S1]").join("\n")};
  }}};
  const ret=await generate(env,{evergreen:true,sources:[{title:"Time Machine backup",url:"https://support.apple.com/en-us/104984",publisher:"Apple Support",date:new Date().toISOString().slice(0,10),primary:true,text:"Distinct documentary evidence for fixture testing only. ".repeat(30)}]});
  assert.equal(ret.prepared,true);assert.ok(ret.words>=1500&&ret.words<=2500);assert.equal(reviews,2);
@@ -475,6 +475,8 @@ test("quota failure stops the entire generation attempt and never approves a dra
  assert.equal(calls,2);
  assert.equal(db.prepare("SELECT count(*) n FROM attempts").get().n,1);
  assert.equal(db.prepare("SELECT count(*) n FROM articles").get().n,0);
+ assert.equal((await status(env,false)).aiQuotaBlocked,true);
+ assert.equal((await status(env,false)).attemptsAvailable,0);
 });
 
  test("missing blog routes retain 404, noindex and branded recovery controls",async()=>{
@@ -490,4 +492,25 @@ test("quota failure stops the entire generation attempt and never approves a dra
   assert.match(html,/class="site-header"/);assert.match(html,/class="site-footer"/);
   assert.match(html,/href="#main">Skip to content/);
  }
+});
+
+test("neuron ledger reserves atomically, reconciles token usage, shares cover quota, and resets by UTC day",async()=>{
+ const {budgetedAI,neuronCost,aiWindow}=await import("./worker.mjs");
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
+ let calls=0;const env={ARCHIVE,AI:{run:async()=>{calls++;return {response:"ok",usage:{prompt_tokens:100,completion_tokens:100}}}}};
+ const day=new Date("2027-01-02T00:30:00Z"),next=new Date("2027-01-03T00:30:00Z"),model="@cf/openai/gpt-oss-120b";
+ assert.equal(aiWindow(day),2500);assert.equal(aiWindow(new Date("2027-01-02T16:00:00Z")),7500);
+ await budgetedAI(env,model,{messages:[{role:"user",content:"test"}]},1000,0,day);
+ assert.equal(Number(db.prepare("SELECT value FROM scheduler_state WHERE name='ai-neurons:2027-01-02'").get().value),neuronCost(model,100,100));
+ db.prepare("UPDATE scheduler_state SET value='2490' WHERE name='ai-neurons:2027-01-02'").run();
+ await assert.rejects(budgetedAI(env,model,{messages:[{role:"user",content:"test"}]},1000,0,day),/quota deferred/);
+ await budgetedAI(env,"image-model",{},0,105,day);
+ assert.equal(Number(db.prepare("SELECT value FROM scheduler_state WHERE name='ai-neurons:2027-01-02'").get().value),2595);
+ db.prepare("UPDATE scheduler_state SET value='8895' WHERE name='ai-neurons:2027-01-02'").run();
+ const race=await Promise.allSettled([budgetedAI(env,"image-model",{},0,105,day),budgetedAI(env,"image-model",{},0,105,day)]);
+ assert.equal(race.filter(x=>x.status==="fulfilled").length,1);
+ assert.equal(calls,3);
+ await budgetedAI(env,model,{messages:[{role:"user",content:"test"}]},1000,0,next);
+ assert.equal(calls,4);
 });
