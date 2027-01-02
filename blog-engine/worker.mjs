@@ -446,7 +446,7 @@ async function discoveryState(env){
 }
 // Reserve later windows rather than exhausting all daily attempts before
 // evening. Unused earlier allocation rolls forward, never above twelve.
-export function pacedAllowance(now=new Date()){return Math.min(DAILY_ATTEMPTS,4*(1+Math.floor(now.getUTCHours()/8)));}
+export function pacedAllowance(now=new Date()){return DAILY_ATTEMPTS;}
 async function allowance(){return DAILY_ATTEMPTS;}
 // Only count approvals made by the generator. Revisions and imported reserves are excluded.
 export async function productionReport(env){
@@ -490,8 +490,8 @@ export function terminalModelError(error){
 // Daily account-wide free allowance is 10,000 neurons, not 12 requests.
 // One shared D1 ledger for writing, review, repair and covers. Keep 1,000
 // neurons of headroom for estimates/other account users; reserve 1,500 for
-// covers and pace text consumption across the three UTC windows.
-const AI_LIMIT=9000, TEXT_WINDOW=2500;
+// covers; allow text consumption throughout the UTC day.
+const AI_LIMIT=9000, TEXT_LIMIT=7500;
 const AI_RATES={
  "@cf/meta/llama-3.3-70b-instruct-fp8-fast":[26668,204805],
  // Conservative published FP8 rate for the fast variant; actual token counts reconcile the reservation.
@@ -504,7 +504,7 @@ export function neuronCost(model,inputTokens,outputTokens){
  return Math.ceil((inputTokens*rate[0]+outputTokens*rate[1])/1000000);
 }
 const aiDay=now=>now.toISOString().slice(0,10);
-export function aiWindow(now=new Date()){return TEXT_WINDOW*(1+Math.floor(now.getUTCHours()/8));}
+export function aiWindow(now=new Date()){return TEXT_LIMIT;}
 const providerQuota=e=>/\b(?:4006|3036)\b|daily free allocation|quota exhausted|neuron.limit/i.test(String(e?.message||e));
 async function aiState(env,now=new Date()){
  const d=aiDay(now);
