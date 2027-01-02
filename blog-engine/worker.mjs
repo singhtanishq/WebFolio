@@ -781,13 +781,22 @@ async function generate(env,input){
  const strong=!evergreen||lane.discoveryRemaining===2;
  const model=strong?ECONOMY:SMALL;
  const brief=evidenceBrief(sources,topic);
+ const checkpointName="draft-checkpoint:"+await (async()=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([key,input.revise||null,evergreen,sources]))))).map(n=>n.toString(16).padStart(2,"0")).join(""))();
+ const saved=await sql(env,"SELECT value FROM scheduler_state WHERE name=?",checkpointName).first();
+ let checkpoint=null;
+ if(saved)try{const c=JSON.parse(saved.value);if(c.version===1&&Date.now()-Date.parse(c.updated)<48*3600000&&Array.isArray(c.angles)&&Array.isArray(c.sections)&&Number.isInteger(c.next)&&c.next>=0&&c.next<=c.angles.length)checkpoint=c;}catch{}
+ let angles=checkpoint?.angles;
+ if(!angles){
  const assignmentText=await modelText(env,"Write eight distinct, concrete section assignments for one feature about "+topic+". One per line. Each must identify a different fact, reader question or practical implication supported by the evidence. Include a precise source-grounded fact and its source ID in each assignment; do not invent anything or assign unsupported subtopics. Avoid generic summaries, repeated points, and technical data-processing notes. For consumer, finance and news subjects use ordinary-reader language. Evidence: "+brief,SMALL,650);
- const angles=assignmentText.split(/\n+/).map(x=>x.replace(/^\s*(?:[-*]|\d+[.)])\s*/,"").trim()).filter(x=>x.length>20&&!/^(?:here|below|sure|outline|assignment)/i.test(x)).slice(0,8);
+ angles=assignmentText.split(/\n+/).map(x=>x.replace(/^\s*(?:[-*]|\d+[.)])\s*/,"").trim()).filter(x=>x.length>20&&!/^(?:here|below|sure|outline|assignment)/i.test(x)).slice(0,8);
  if(angles.length<6)throw Error("Insufficient evidence-backed section assignments");
- let sections=[];
+ }
+ let sections=checkpoint?.sections||[];
+ const saveCheckpoint=async next=>sql(env,"INSERT OR REPLACE INTO scheduler_state(name,value) VALUES(?,?)",checkpointName,JSON.stringify({version:1,updated:new Date().toISOString(),angles,sections,next})).run();
+ if(!checkpoint)await saveCheckpoint(0);
  const written=()=>sections.flatMap(s=>s.paragraphs).reduce((n,p)=>n+countWords(p.text),0);
  const overlaps=sourceOverlapCheck(sources);
- for(let i=0;i<angles.length&&written()<1700;i++){
+ for(let i=checkpoint?.next||0;i<angles.length&&written()<1700;i++){
   const focus=angles[i];
   const ids=[...new Set(focus.match(/\bS\d+\b/g)||[])];
   const relevant=sources.filter(s=>ids.includes(s.id));
@@ -798,6 +807,7 @@ async function generate(env,input){
    const part=await parseGeneratedPart(env,prompt,WRITER,sectionSources,evergreen,1600);
    sections=pruneRepetition([...sections,...part.map(s=>({...s,paragraphs:s.paragraphs.filter(p=>!overlaps(p.text)&&!productionResidue.test(p.text)&&!unsupportedQuantities(p,sources))}))]).filter(s=>s.paragraphs.length);
   }catch(e){if(terminalModelError(e))throw e;console.warn("Editorial section retry "+i+": "+String(e.message).slice(0,100));}
+  await saveCheckpoint(i+1);
  }
   function normalize(){
  const seen=new Set();sections=pruneRepetition(sections).map(s=>({...s,paragraphs:s.paragraphs.flatMap(p=>{
@@ -909,6 +919,7 @@ async function generate(env,input){
   await env.ARCHIVE.batch([sql(env,"INSERT INTO article_revisions SELECT *,?,? FROM articles WHERE slug=? AND published IS NOT NULL",now,"Evidence update",old.slug),
   sql(env,"UPDATE articles SET title=?,description=?,category=?,words=?,source_urls=?,body=? WHERE slug=? AND published IS NOT NULL",record.title,record.description,record.category,record.words,JSON.stringify(record.sources.map(s=>s.url)),await pack(record),old.slug),...qualityStatements(env,record,score,fp,now)]);
   for(const source of record.sources)await sql(env,"UPDATE source_health SET review=0 WHERE url=?",source.url).run();
+  await sql(env,"DELETE FROM scheduler_state WHERE name=?",checkpointName).run();
   return {revised:true,slug:old.slug};
  }
  // The body, quality/evidence records and approval marker commit atomically.
@@ -922,6 +933,7 @@ async function generate(env,input){
   if(evergreen&&state.ready>=30)await sql(env,"UPDATE articles SET kind='retired' WHERE slug=(SELECT slug FROM articles WHERE kind='evergreen' AND published IS NULL AND (topic LIKE 'case-study:%' OR topic LIKE 'worldbank:%') ORDER BY CASE WHEN EXISTS(SELECT 1 FROM blog_covers c WHERE c.slug=articles.slug) THEN 1 ELSE 0 END,created LIMIT 1) AND published IS NULL").run();
   if(!evergreen||state.ready>=TARGET)await sql(env,"INSERT OR REPLACE INTO scheduler_state(name,value) VALUES('fresh_slot',?)",discoverySlot).run();
  }
+ await sql(env,"DELETE FROM scheduler_state WHERE name=?",checkpointName).run();
  return {prepared:!!stored,title:record.title,words:record.words,kind:record.kind};
 }
 async function pack(record){
