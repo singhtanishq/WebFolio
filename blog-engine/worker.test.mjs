@@ -403,9 +403,9 @@ test("unsupported precise obligations cannot survive a cited paragraph",async()=
  assert.equal(unsupportedQuantities({text:"The issuer must give 30 days' notice.",sources:["S1"]},sources),false);
 });
 
-test("the daily 12-attempt limit is paced over three windows",async()=>{
+test("the daily 12-attempt limit is available throughout the UTC day",async()=>{
  const {pacedAllowance}=await import("./worker.mjs");
- for(const [hour,limit] of [[0,4],[7,4],[8,8],[15,8],[16,12],[23,12]])assert.equal(pacedAllowance(new Date(Date.UTC(2027,0,1,hour))),limit);
+ for(const [hour,limit] of [[0,12],[7,12],[8,12],[15,12],[16,12],[23,12]])assert.equal(pacedAllowance(new Date(Date.UTC(2027,0,1,hour))),limit);
 });
 test("unreviewed drafts, expired news and uncovered reserves cannot be published",async()=>{
  const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
@@ -502,13 +502,13 @@ test("neuron ledger reserves atomically, reconciles token usage, shares cover qu
  const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
  let calls=0;const env={ARCHIVE,AI:{run:async()=>{calls++;return {response:"ok",usage:{prompt_tokens:100,completion_tokens:100}}}}};
  const day=new Date("2027-01-02T00:30:00Z"),next=new Date("2027-01-03T00:30:00Z"),model="@cf/openai/gpt-oss-120b";
- assert.equal(aiWindow(day),2500);assert.equal(aiWindow(new Date("2027-01-02T16:00:00Z")),7500);
+ assert.equal(aiWindow(day),7500);assert.equal(aiWindow(new Date("2027-01-02T16:00:00Z")),7500);
  await budgetedAI(env,model,{messages:[{role:"user",content:"test"}]},1000,0,day);
  assert.equal(Number(db.prepare("SELECT value FROM scheduler_state WHERE name='ai-neurons:2027-01-02'").get().value),neuronCost(model,100,100));
- db.prepare("UPDATE scheduler_state SET value='2490' WHERE name='ai-neurons:2027-01-02'").run();
+ db.prepare("UPDATE scheduler_state SET value='7490' WHERE name='ai-neurons:2027-01-02'").run();
  await assert.rejects(budgetedAI(env,model,{messages:[{role:"user",content:"test"}]},1000,0,day),/quota deferred/);
  await budgetedAI(env,"image-model",{},0,105,day);
- assert.equal(Number(db.prepare("SELECT value FROM scheduler_state WHERE name='ai-neurons:2027-01-02'").get().value),2595);
+ assert.equal(Number(db.prepare("SELECT value FROM scheduler_state WHERE name='ai-neurons:2027-01-02'").get().value),7595);
  db.prepare("UPDATE scheduler_state SET value='8895' WHERE name='ai-neurons:2027-01-02'").run();
  const race=await Promise.allSettled([budgetedAI(env,"image-model",{},0,105,day),budgetedAI(env,"image-model",{},0,105,day)]);
  assert.equal(race.filter(x=>x.status==="fulfilled").length,1);
