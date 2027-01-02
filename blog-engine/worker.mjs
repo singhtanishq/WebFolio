@@ -749,14 +749,14 @@ export function numberParagraphs(article){
 function detailedIncidentCategory(sources,evergreen){return !evergreen&&/\bcyber(?:security|attacks?)?\b/i.test(sources[0].title)}
 // Select intact evidence passages rather than truncating in the middle of a
 // claim. The full originals remain available to the independent reviewer.
-export function evidenceBrief(sources,topic){
+export export function evidenceBrief(sources,topic,maxChunks=10){
  const terms=new Set(newsTerms(topic));
  return JSON.stringify(sources.map(source=>{
   const bits=source.text.split(/(?<=[.!?])\s+/),chunks=[];let current="";
   for(const bit of bits){if(current&&current.length+bit.length>850){chunks.push(current);current="";}current+=(current?" ":"")+bit;}
   if(current)chunks.push(current);
   const rank=chunks.map((text,i)=>({text,i,score:[...newsTerms(text)].filter(w=>terms.has(w)).length+Math.min(2,text.length/500)}));
-  const selected=rank.sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,10).sort((a,b)=>a.i-b.i).map(c=>c.text).join("\n\n");
+  const selected=rank.sort((a,b)=>b.score-a.score||a.i-b.i).slice(0,maxChunks).sort((a,b)=>a.i-b.i).map(c=>c.text).join("\n\n");
   return {...source,text:selected.slice(0,8500)};
  }));
 }
@@ -789,9 +789,13 @@ async function generate(env,input){
  const overlaps=sourceOverlapCheck(sources);
  for(let i=0;i<angles.length&&written()<1700;i++){
   const focus=angles[i];
-  const prompt=instruction.replace("Each paragraph must end in its supporting IDs, from the allowed list.","Use source IDs only in the sources array, never in the text field.")+"Topic: "+topic+". Focus: "+focus+" Return a JSON object with keys heading and paragraphs. Each paragraphs item has text and sources (an array of exact source IDs). Write one specific heading and THREE original paragraphs of 95–125 words each. Do not write a title, bullets, recap or source names outside the assigned citations. Aim for 300–360 words of useful original content in this section. Do not repeat these previously covered ideas: "+JSON.stringify(sections.map(s=>[s.heading,...s.paragraphs.map(p=>p.text.slice(0,85))]))+". Evidence: "+brief;
+  const ids=[...new Set(focus.match(/\bS\d+\b/g)||[])];
+  const relevant=sources.filter(s=>ids.includes(s.id));
+  const sectionSources=relevant.length?relevant:sources;
+  const sectionBrief=evidenceBrief(sectionSources,topic+" "+focus,4);
+  const prompt=instruction.replace("Each paragraph must end in its supporting IDs, from the allowed list.","Use source IDs only in the sources array, never in the text field.")+"Topic: "+topic+". Focus: "+focus+" Return a JSON object with keys heading and paragraphs. Each paragraphs item has text and sources (an array of exact source IDs). Write one specific heading and THREE original paragraphs of 95–125 words each. Do not write a title, bullets, recap or source names outside the assigned citations. Aim for 300–360 words of useful original content in this section. Do not repeat these previously covered ideas: "+JSON.stringify(sections.map(s=>[s.heading,...s.paragraphs.map(p=>p.text.slice(0,85))]))+". Evidence: "+sectionBrief;
   try{
-   const part=await parseGeneratedPart(env,prompt,WRITER,sources,evergreen,1600);
+   const part=await parseGeneratedPart(env,prompt,WRITER,sectionSources,evergreen,1600);
    sections=pruneRepetition([...sections,...part.map(s=>({...s,paragraphs:s.paragraphs.filter(p=>!overlaps(p.text)&&!productionResidue.test(p.text)&&!unsupportedQuantities(p,sources))}))]).filter(s=>s.paragraphs.length);
   }catch(e){if(terminalModelError(e))throw e;console.warn("Editorial section retry "+i+": "+String(e.message).slice(0,100));}
  }
