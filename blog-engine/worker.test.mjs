@@ -516,3 +516,17 @@ test("neuron ledger reserves atomically, reconciles token usage, shares cover qu
  await budgetedAI(env,model,{messages:[{role:"user",content:"test"}]},1000,0,next);
  assert.equal(calls,4);
 });
+
+ test("provider quota codes 3036 and 4006 block further inference until next UTC day",async()=>{
+ const {budgetedAI}=await import("./worker.mjs");
+ for(const code of [3036,4006]){
+ const db=new DatabaseSync(":memory:");db.exec(readFileSync(new URL("./schema.sql",import.meta.url),"utf8"));
+ const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}}};
+ let calls=0;const env={ARCHIVE,AI:{run:async()=>{if(++calls===1)throw Error(String(code));return {response:"ok",usage:{prompt_tokens:10,completion_tokens:10}}}}};
+ const day=new Date("2027-01-02T00:30:00Z"),next=new Date("2027-01-03T00:30:00Z"),model="@cf/openai/gpt-oss-120b";
+ await assert.rejects(budgetedAI(env,model,{},16,0,day),new RegExp(String(code)));
+ assert.ok(db.prepare("SELECT value FROM scheduler_state WHERE name='ai-block:2027-01-02'").get());
+ await assert.rejects(budgetedAI(env,model,{},16,0,day));assert.equal(calls,1);
+ await budgetedAI(env,model,{},16,0,next);assert.equal(calls,2);db.close();
+ }
+ });
