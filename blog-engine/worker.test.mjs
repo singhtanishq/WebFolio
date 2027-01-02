@@ -472,7 +472,7 @@ test("quota failure stops the entire generation attempt and never approves a dra
  const ARCHIVE={prepare(q){return {bind(...p){const st=db.prepare(q);return {first:async()=>st.get(...p)||null,all:async()=>({results:st.all(...p)}),run:async()=>st.run(...p)}}}},batch:async ops=>Promise.all(ops.map(op=>op.run()))};
  const {generate}=await import("./worker.mjs");
  let calls=0;
- const env={ARCHIVE,AI:{run:async()=>{if(++calls===1)return {response:"A specific evidence-backed reader question"};throw Error("Workers AI quota exhausted");}}};
+ const env={ARCHIVE,AI:{run:async()=>{if(++calls===1)return {response:Array.from({length:8},(_,i)=>"Distinct evidence-backed reader question "+(i+1)+" supported by S1").join("\n")};throw Error("Workers AI quota exhausted");}}};
  await assert.rejects(generate(env,{evergreen:true,sources:[{title:"Time Machine backup",url:"https://support.apple.com/en-us/104984",publisher:"Apple Support",date:new Date().toISOString().slice(0,10),primary:true,text:"Distinct documentary evidence for fixture testing only. ".repeat(30)}]}),/quota exhausted/);
  assert.equal(calls,2);
  assert.equal(db.prepare("SELECT count(*) n FROM attempts").get().n,1);
